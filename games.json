@@ -1,0 +1,18 @@
+[
+  {
+    "id": "balloon",
+    "title": "풍선 팡팡",
+    "description": "30초 동안 풍선을 터뜨려 최고 점수에 도전!",
+    "icon": "🎈",
+    "path": "games/balloon.html",
+    "order": 10
+  },
+  {
+    "id": "dodge",
+    "title": "우주 장애물 피하기",
+    "description": "우주선을 움직여 운석을 피하고 오래 살아남으세요!",
+    "icon": "🚀",
+    "path": "games/dodge.html",
+    "order": 20
+  }
+]
