@@ -1,2 +1,5 @@
-// 최초 1회: Apps Script 웹 앱의 /exec 주소를 넣으세요. 비워두면 개인 기록 모드.
-window.ARCADE_CONFIG = { endpoint: "", room: "class-01" };
+// 우리들의 오락실 공용 랭킹 설정
+window.ARCADE_CONFIG = {
+  endpoint: "https://script.google.com/macros/s/AKfycby2Z5DsfCPcnIU6B-3eyWAnB8oC6GfpLxShIVSFekZOXJ0AbWxCqMa7tLR9aDXYOYQ/exec",
+  room: "class-01"
+};
