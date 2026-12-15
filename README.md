@@ -3,14 +3,16 @@
 학생들과 AI로 HTML 게임을 만들고 `games/`에 추가하면 자동으로 목록에 표시되는 모바일 오락실입니다. 회원가입 없이 별명과 무작위 사용자 ID를 현재 브라우저에 보관합니다. 게임 종료 시 개인 최고 기록을 저장하고, 서버 연결 후에는 게임별 공용 랭킹에 자동 반영합니다.
 
 ## 1. GitHub Pages 배포 (최초 1회)
+
+**기존 game-studio 업데이트:** `games.json`에 검은 닭발을 추가했고, `.github/workflows/deploy.yml`을 포함했습니다. 웹 업로드 후 `.github` 파일이 실제로 존재하는지 확인하고 Source를 GitHub Actions로 지정하세요. 기존 랭킹 주소와 게임 ID를 유지합니다.
 1. GitHub에서 공개(Public) 저장소를 새로 만듭니다. 예: `our-arcade`. 기본 브랜치는 `main`으로 사용합니다.
-2. ZIP을 풀고 `our-arcade` **폴더 내부 파일 전체**를 저장소 루트에 올립니다. `index.html`이 루트에 있어야 합니다. 숨김 폴더 `.github/workflows/deploy.yml`도 필수입니다. 웹 업로드가 숨김 파일을 누락하면 해당 경로를 직접 만들고 제공된 YAML 내용을 붙여넣거나 GitHub Desktop/명령줄 git을 사용하세요.
+2. ZIP을 풀고 **압축 내부 파일 전체**를 기존 `game-studio` 저장소 루트에 덮어씁니다. 기존에 추가한 다른 게임은 삭제하지 마세요. `index.html`이 루트에 있어야 합니다. 숨김 폴더 `.github/workflows/deploy.yml`도 필수입니다. 웹 업로드가 숨김 파일을 누락하면 해당 경로를 직접 만들고 제공된 YAML 내용을 붙여넣거나 GitHub Desktop/명령줄 git을 사용하세요.
 3. Settings > Pages > Build and deployment > Source를 **GitHub Actions**로 선택합니다.
 4. Actions 탭의 `Build and deploy arcade`에서 Run workflow를 실행합니다. 완료 후 Pages 화면에서 주소를 확인합니다. 이후 main 브랜치에 게임을 올리면 자동으로 목록을 생성하고 재배포합니다. 학생은 같은 주소를 사용하며 새 게임이 반영되면 새로고침합니다.
-5. 배포가 끝날 때까지 시간이 걸릴 수 있습니다. 처음에는 샘플 게임 2개로 개인 기록을 확인할 수 있습니다.
+5. 배포가 끝날 때까지 시간이 걸릴 수 있습니다. 포함된 게임 3개로 개인 기록을 확인할 수 있습니다.
 
 ## 2. 전체 학생 랭킹 연결 (최초 1회)
-Firebase 대신 Google Sheets와 Google Apps Script를 사용합니다. 공용 랭킹에는 공유 저장소가 꼭 필요합니다. 아래 연결 전까지는 개인 기록만 동작합니다.
+Firebase 대신 Google Sheets와 Google Apps Script를 사용합니다. 공용 랭킹에는 공유 저장소가 꼭 필요합니다. 이번 통합본은 기존 웹 앱 주소와 class-01 설정을 유지합니다. 기존 스프레드시트를 사용한다면 아래 최초 연결 절차를 반복하지 마세요.
 1. 새 Google 스프레드시트를 만들고 `확장 프로그램 > Apps Script`를 엽니다.
 2. 기존 `Code.gs` 내용을 지우고 이 프로젝트 `backend/Code.gs` 전체를 붙여넣어 저장합니다.
 3. 함수 선택에서 `setup`을 선택해 실행하고 권한을 승인합니다. 시트에 `ArcadeScores` 탭이 생성됩니다. 시트 자체를 공개할 필요는 없습니다.
@@ -46,7 +48,7 @@ Windows에서는 `python` 또는 `py`로 대체할 수 있습니다. `http://loc
 ## 구성
 - `index.html`: 메인 화면과 별명/랭킹 UI
 - `core/`: 공통 디자인, 사용자 기록, 통신, 게임오버 SDK
-- `games/`: 독립 HTML 게임 2종 (풍선 팡팡 : 러시, 우주 방어전 : 네뷸라)
+- `games/`: 독립 HTML 게임 3종 (풍선 팡팡 : 러시, 우주 방어전 : 네뷸라, 검은 닭발)
 - `tools/build.py`: HTML meta 정보를 읽어 게임 목록 생성
 - `.github/workflows/deploy.yml`: 목록 생성 및 Pages 자동 배포
 - `backend/Code.gs`: Apps Script 점수 저장 및 랭킹 API

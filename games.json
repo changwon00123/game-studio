@@ -14,5 +14,13 @@
     "icon": "🚀",
     "path": "games/dodge.html",
     "order": 20
+  },
+  {
+    "id": "black-chicken-run",
+    "title": "검은 닭발",
+    "description": "AI 닭발 로봇과 학교 복도를 달려 코인을 모으고 순찰 경찰과 장애물을 피해 21 관찰 미션에 도전하세요.",
+    "icon": "🐔",
+    "path": "games/black-chicken-run.html",
+    "order": 100
   }
 ]
