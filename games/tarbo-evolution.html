@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="game-id" content="tarbo-evolution">
+    <meta name="game-title" content="타르보 에볼루션: 백악기의 왕">
+    <meta name="game-description" content="타르보사우루스로 사냥하고 DNA를 모아 진화하며 오래 살아남으세요.">
+    <meta name="game-icon" content="🦖">
+    <meta name="game-order" content="130">
+    <link rel="stylesheet" href="../core/style.css">
+    <script defer src="../core/config.js"></script>
+    <script defer src="../core/arcade.js"></script>
+    <script defer src="../core/game-sdk.js"></script>
+    <title>타르보 에볼루션: 백악기의 왕 | 우리들의 오락실</title>
+    <style>
+        :root {
+            --bg-dark: #0e1310;
+            --glass-bg: rgba(18, 25, 21, 0.58);
+            --glass-border: rgba(255, 255, 255, 0.16);
+            --accent-dna: #00f5d4;
+            --accent-hp: #ff4d4d;
+            --accent-gold: #ffd166;
+            --accent-amber: #f97316;
+            --text-main: #f8fafc;
+            --text-sub: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: system-ui, 'Malgun Gothic', sans-serif;
+            overflow: hidden;
+            width: 100dvw;
+            height: 100dvh;
+            position: fixed;
+            inset: 0;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100dvw;
+            height: 100dvh;
+        }
+
+        /* 상단 반투명 HUD */
+        #hud {
+            position: fixed;
+            top: max(10px, env(safe-area-inset-top));
+            left: max(12px, env(safe-area-inset-left));
+            right: max(12px, env(safe-area-inset-right));
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 15;
+            gap: 8px;
+        }
+
+        .hud-panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 8px 12px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            pointer-events: auto;
+        }
+
+        /* 좌측 상단: 타르보사우루스 상태창 */
+        .status-box {
+            min-width: 165px;
+            max-width: 220px;
+        }
+
+        .species-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+
+        .tier-badge {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #fff;
+            font-weight: 900;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        .species-name {
+            font-family: system-ui, 'Malgun Gothic', sans-serif;
+            font-size: 15px;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bar-container {
+            width: 100%;
+            height: 11px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.18s ease-out;
+        }
+
+        #hp-fill {
+            background: linear-gradient(90deg, #dc2626, #ff5e5e);
+            width: 100%;
+        }
+
+        .bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 9px;
+            font-weight: 900;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        /* 중앙 상단: DNA 진화 게이지 */
+        .dna-box {
+            flex: 1;
+            max-width: 320px;
+            text-align: center;
+        }
+
+        .dna-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .dna-title {
+            color: var(--accent-dna);
+        }
+
+        #dna-fill {
+            background: linear-gradient(90deg, #00bbf9, #00f5d4, #70e000);
+            width: 0%;
+            box-shadow: 0 0 10px rgba(0, 245, 212, 0.6);
+        }
+
+        .stats-mini {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-top: 4px;
+        }
+
+        /* 우측 상단 버튼 그룹 */
+        .top-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .btn-glass {
+            background: var(--glass-bg);
+            border: 1px solid rgba(0, 245, 212, 0.45);
+            color: var(--accent-dna);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s, background 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-glass:active {
+            transform: scale(0.94);
+            background: rgba(0, 245, 212, 0.25);
+        }
+
+        .btn-auto {
+            border-color: rgba(255, 209, 102, 0.45);
+            color: var(--accent-gold);
+            font-size: 11px;
+            padding: 6px 10px;
+        }
+
+        .btn-auto.active {
+            background: rgba(255, 209, 102, 0.22);
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 12px rgba(255, 209, 102, 0.3);
+        }
+
+        /* ============================================================================
+           모바일 반투명(물투명) 터치 조이스틱 & 액션 버튼 레이어
+           ============================================================================ */
+        #touch-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* 좌측 조이스틱 터치 감지 영역 (화면 왼쪽 절반 전체에서 동적 플로팅 지원) */
+        #joystick-touch-area {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 52%;
+            bottom: 0;
+            pointer-events: auto;
+        }
+
+        /* 반투명 유리 질감(물투명) 조이스틱 베이스 & 노브 */
+        #joystick-base {
+            position: absolute;
+            left: max(32px, calc(env(safe-area-inset-left) + 28px));
+            bottom: max(34px, calc(env(safe-area-inset-bottom) + 28px));
+            width: 124px;
+            height: 124px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04) 70%);
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            box-shadow:
+                inset 0 2px 10px rgba(255, 255, 255, 0.22),
+                inset 0 -4px 12px rgba(0, 0, 0, 0.25),
+                0 8px 24px rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+            opacity: 0.72;
+        }
+
+        #joystick-base.active {
+            opacity: 0.96;
+            border-color: rgba(0, 245, 212, 0.55);
+            box-shadow:
+                inset 0 2px 12px rgba(0, 245, 212, 0.28),
+                0 0 22px rgba(0, 245, 212, 0.22);
+        }
+
+        #joystick-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 52px;
+            height: 52px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.65), rgba(0, 245, 212, 0.24) 65%, rgba(255, 255, 255, 0.12));
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            box-shadow:
+                inset 0 2px 6px rgba(255, 255, 255, 0.6),
+                0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* 우측 하단 반투명 액션 버튼 클러스터 */
+        #action-buttons {
+            position: absolute;
+            right: max(24px, calc(env(safe-area-inset-right) + 20px));
+            bottom: max(28px, calc(env(safe-area-inset-bottom) + 22px));
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            pointer-events: auto;
+        }
+
+        .glass-action-btn {
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 0.1s ease, box-shadow 0.15s ease;
+            cursor: pointer;
+        }
+
+        .glass-action-btn:active, .glass-action-btn.pressed {
+            transform: scale(0.9);
+        }
+
+        /* 보조 특수 스킬 버튼 (돌진 / 포효 / 브레스) */
+        #btn-skill {
+            width: 72px;
+            height: 72px;
+            margin-bottom: 12px;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.26), rgba(0, 245, 212, 0.16) 70%);
+            border: 1.5px solid rgba(0, 245, 212, 0.55);
+            box-shadow:
+                inset 0 2px 8px rgba(255, 255, 255, 0.35),
+                0 6px 20px rgba(0, 0, 0, 0.35);
+            color: #fff;
+        }
+
+        #skill-cd-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(5, 12, 10, 0.72);
+            pointer-events: none;
+            transition: height 0.08s linear;
+        }
+
+        .btn-icon {
+            font-size: 22px;
+            line-height: 1;
+            z-index: 2;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+        }
+
+        .btn-label {
+            font-size: 10px;
+            font-weight: 900;
+            margin-top: 3px;
+            z-index: 2;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            letter-spacing: -0.3px;
+        }
+
+        /* 메인 물기/공격 버튼 */
+        #btn-attack {
+            width: 92px;
+            height: 92px;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.32), rgba(249, 115, 22, 0.28) 65%, rgba(220, 38, 38, 0.22));
+            border: 2px solid rgba(251, 146, 60, 0.65);
+            box-shadow:
+                inset 0 3px 10px rgba(255, 255, 255, 0.42),
+                0 8px 24px rgba(220, 38, 38, 0.3);
+            color: #fff;
+        }
+
+        #btn-attack .btn-icon {
+            font-size: 28px;
+        }
+
+        #btn-attack .btn-label {
+            font-size: 12px;
+        }
+
+        /* ============================================================================
+           모달 공통 스타일 (진화 선택, 테크트리, 시작, 게임오버)
+           ============================================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 11, 8, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: rgba(19, 28, 22, 0.94);
+            border: 1.5px solid rgba(0, 245, 212, 0.42);
+            border-radius: 22px;
+            max-width: 920px;
+            width: 100%;
+            max-height: 88dvh;
+            overflow-y: auto;
+            padding: 22px 18px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 245, 212, 0.15);
+            text-align: center;
+            touch-action: pan-y;
+        }
+
+        .modal-content * {
+            touch-action: pan-y;
+        }
+
+        .modal-title {
+            font-family: system-ui, 'Malgun Gothic', sans-serif;
+            font-size: clamp(24px, 5vw, 34px);
+            color: var(--accent-dna);
+            margin-bottom: 6px;
+            text-shadow: 0 2px 10px rgba(0, 245, 212, 0.35);
+        }
+
+        .modal-subtitle {
+            color: var(--text-sub);
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        /* 진화 선택 카드 그리드 */
+        .evo-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .evo-card {
+            background: linear-gradient(180deg, rgba(32, 46, 37, 0.95), rgba(18, 26, 21, 0.98));
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .evo-card:hover, .evo-card:active {
+            transform: translateY(-4px) scale(1.01);
+            border-color: var(--accent-dna);
+            box-shadow: 0 10px 26px rgba(0, 245, 212, 0.25);
+        }
+
+        .evo-card canvas {
+            width: 112px;
+            height: 112px;
+            margin-bottom: 8px;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 72%);
+            border-radius: 50%;
+        }
+
+        .evo-role-tag {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-bottom: 6px;
+        }
+
+        .evo-card h3 {
+            font-family: system-ui, 'Malgun Gothic', sans-serif;
+            font-size: 19px;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .evo-desc {
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.45;
+            margin-bottom: 12px;
+            flex: 1;
+        }
+
+        .evo-stats {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.42);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 11px;
+            text-align: left;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .evo-stats div {
+            margin-bottom: 3px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .evo-stats div:last-child {
+            margin-bottom: 0;
+        }
+
+        /* 전체 테크트리 로드맵 */
+        .tree-roadmap {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 6px 0 14px;
+        }
+
+        .tree-tier-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tier-label {
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--accent-gold);
+            background: rgba(255, 209, 102, 0.14);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 209, 102, 0.35);
+        }
+
+        .tree-nodes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .tree-node {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 8px 12px;
+            min-width: 135px;
+            text-align: center;
+        }
+
+        .tree-node.unlocked {
+            background: rgba(0, 245, 212, 0.15);
+            border-color: var(--accent-dna);
+        }
+
+        .tree-node.current {
+            background: rgba(255, 209, 102, 0.22);
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 15px rgba(255, 209, 102, 0.35);
+        }
+
+        .tree-node-name {
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .tree-node-parent {
+            font-size: 10px;
+            color: var(--text-sub);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00f5d4, #00bbf9);
+            color: #041c18;
+            border: none;
+            padding: 13px 32px;
+            font-size: 16px;
+            font-weight: 900;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 245, 212, 0.4);
+            transition: transform 0.15s;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+
+        .lineage-list {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0;
+        }
+
+        .lineage-item {
+            background: rgba(255,255,255,0.09);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        /* 오락실 공통 CSS와의 충돌 방지, 작은 모바일 화면 대응 */
+        #gameCanvas, #joystick-touch-area, #action-buttons, .glass-action-btn { touch-action: none; }
+        .glass-action-btn { padding: 0; gap: 0; min-height: 0; }
+        .btn-glass { min-height: 36px; gap: 3px; }
+        .arcade-return { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; text-decoration: none; }
+        .stats-mini { flex-wrap: wrap; gap: 3px 8px; }
+        .modal-overlay:not(.active) { visibility: hidden; }
+        .modal-content { overscroll-behavior: contain; }
+        #arcade-sdk-warning { color: #ffd166; margin: 8px 0; font-size: 12px; }
+        #arcade-sdk-warning[hidden] { display: none; }
+        dialog.result-dialog { margin: auto; max-height: 90dvh; overflow: auto; touch-action: pan-y; }
+        dialog.result-dialog * { touch-action: pan-y; }
+        dialog.result-dialog button, dialog.result-dialog a { touch-action: manipulation; }
+        @media (max-width: 540px) {
+            #hud { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px; left: 8px; right: 8px; }
+            .status-box { grid-column: 1; grid-row: 1; min-width: 0; max-width: none; }
+            .dna-box { grid-column: 1; grid-row: 2; min-width: 0; max-width: none; }
+            .top-actions { grid-column: 2; grid-row: 1 / 3; gap: 4px; }
+            .hud-panel { padding: 6px 8px; }
+            .species-name { font-size: 12px; }
+            .btn-glass { min-height: 40px; font-size: 11px; padding: 5px 8px; }
+            #joystick-touch-area { top: 140px; }
+            .evo-cards { grid-template-columns: minmax(0,1fr); }
+            .modal-content { padding: 14px 12px; }
+            #action-buttons { right: 12px; gap: 10px; }
+            #btn-skill { width: 68px; height: 68px; }
+            #btn-attack { width: 84px; height: 84px; }
+            .btn-label { max-width: 90%; text-align: center; overflow-wrap: anywhere; }
+        }
+        @media (max-height: 480px) and (orientation: landscape) {
+            #hud { top: 5px; }
+            .hud-panel { padding: 5px 8px; }
+            #joystick-touch-area { top: 85px; }
+            #action-buttons { bottom: 12px; }
+            #joystick-base { bottom: 12px; }
+            .modal-content { max-height: 94dvh; }
+        }
+        @media (prefers-reduced-motion: reduce) { .modal-overlay, .bar-fill, .glass-action-btn { transition: none; } }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 게임 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 상단 반투명 HUD -->
+    <div id="hud">
+        <!-- 좌측: 타르보사우루스 상태 -->
+        <div class="hud-panel status-box">
+            <div class="species-header">
+                <span class="tier-badge" id="hud-tier">TIER 0</span>
+                <span class="species-name" id="hud-species">타르보사우루스</span>
+            </div>
+            <div class="bar-container">
+                <div class="bar-fill" id="hp-fill"></div>
+                <div class="bar-text" id="hp-text">140 / 140</div>
+            </div>
+        </div>
+
+        <!-- 중앙: DNA 진화 게이지 -->
+        <div class="hud-panel dna-box">
+            <div class="dna-header">
+                <span class="dna-title">🧬 DNA 진화</span>
+                <span id="dna-text" style="color:#00f5d4;">0 / 12</span>
+            </div>
+            <div class="bar-container">
+                <div class="bar-fill" id="dna-fill"></div>
+            </div>
+            <div class="stats-mini">
+                <span>점수 <strong id="hud-score" style="color:#ffd166;">0</strong></span>
+                <span>처치 <strong id="hud-kills" style="color:#fff;">0</strong></span>
+                <span>시간 <strong id="hud-time" style="color:#fff;">00:00</strong></span>
+                <span>위험 <strong id="hud-wave" style="color:#ffd166;">Lv.1</strong></span>
+            </div>
+        </div>
+
+        <!-- 우측: 진화 트리 & 자동공격 토글 -->
+        <div class="top-actions">
+            <a class="btn-glass arcade-return" href="../index.html">← 오락실</a>
+            <button class="btn-glass" id="btn-open-roadmap">🌿 진화 트리</button>
+            <button class="btn-glass btn-auto active" id="btn-toggle-auto">⚔️ 자동물기 ON</button>
+        </div>
+    </div>
+
+    <!-- 모바일 반투명(물투명) 컨트롤 레이어 -->
+    <div id="touch-layer">
+        <!-- 좌측 플로팅 조이스틱 터치 영역 -->
+        <div id="joystick-touch-area">
+            <div id="joystick-base">
+                <div id="joystick-knob"></div>
+            </div>
+        </div>
+
+        <!-- 우측 하단 액션 버튼 (특수 스킬 & 기본 물기) -->
+        <div id="action-buttons">
+            <button class="glass-action-btn" id="btn-skill" aria-label="특수 스킬">
+                <div id="skill-cd-overlay"></div>
+                <span class="btn-icon" id="skill-btn-icon">⚡</span>
+                <span class="btn-label" id="skill-btn-label">포식 돌진</span>
+            </button>
+            <button class="glass-action-btn" id="btn-attack" aria-label="물기 공격">
+                <span class="btn-icon">🦖</span>
+                <span class="btn-label" id="atk-btn-label">물기</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 시작 화면 모달 -->
+    <div class="modal-overlay active" id="start-modal">
+        <div class="modal-content" style="max-width: 540px;">
+            <div class="tier-badge" style="display:inline-block; margin-bottom:8px; font-size:11px;">MOBILE DINO EVOLUTION SURVIVAL</div>
+            <h1 class="modal-title">타르보 에볼루션</h1>
+            <p class="modal-subtitle">백악기 아시아의 폭군 <strong>타르보사우루스</strong>로 깨어나<br>사냥으로 DNA를 흡수하고 최상위 포식자로 진화하세요!</p>
+            
+            <div style="margin: 10px auto 16px; width: 130px; height: 130px; background: radial-gradient(circle, rgba(249,115,22,0.18), transparent 70%); border-radius: 50%; display:flex; align-items:center; justify-content:center;">
+                <canvas id="start-preview-canvas" width="130" height="130"></canvas>
+            </div>
+
+            <div style="background: rgba(0,0,0,0.38); border-radius:14px; padding:12px 14px; margin-bottom:18px; text-align:left; font-size:12px; line-height:1.7; border:1px solid rgba(255,255,255,0.1);">
+                <div>🕹️ <strong>좌측 반투명 조이스틱:</strong> 화면 왼쪽 어디든 터치해 이동</div>
+                <div>🦖 <strong>우측 물투명 버튼:</strong> <strong>[물기]</strong> 공격 및 <strong>[특수 스킬]</strong> 발동</div>
+                <div>🧬 <strong>진화 테크트리:</strong> 적 처치 후 DNA를 모으면 3갈래 진화 선택!</div>
+            </div>
+
+            <p class="modal-subtitle">점수: 처치 100점 · 생존 1초당 10점 · 진화 단계당 500점<br>PC: WASD/방향키 이동, J 물기, 스페이스 특수 스킬</p>
+            <p id="arcade-sdk-warning" hidden>공통 오락실 SDK가 없습니다. 연습 플레이만 가능하며 랭킹은 저장되지 않습니다.</p>
+            <button class="btn-primary" id="btn-start-game">백악기 사냥 시작</button>
+            <a class="btn-glass arcade-return" href="../index.html" style="margin-top:10px;">← 오락실로 돌아가기</a>
+        </div>
+    </div>
+
+    <!-- 진화 선택 모달 -->
+    <div class="modal-overlay" id="evo-modal">
+        <div class="modal-content">
+            <div class="tier-badge" id="evo-modal-tier" style="display:inline-block; margin-bottom:6px;">EVOLUTION READY</div>
+            <h2 class="modal-title">타르보 유전자 돌연변이!</h2>
+            <p class="modal-subtitle">진화할 계통을 선택하세요. 선택한 종에 따라 이후 테크트리가 갈라집니다.</p>
+            <div class="evo-cards" id="evo-cards-container"></div>
+        </div>
+    </div>
+
+    <!-- 전체 테크트리 로드맵 모달 -->
+    <div class="modal-overlay" id="roadmap-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">타르보사우루스 진화 계통도</h2>
+            <p class="modal-subtitle">현재 진화 단계와 앞으로 선택 가능한 테크트리 로드맵입니다.</p>
+            <div class="tree-roadmap" id="roadmap-container"></div>
+            <button class="btn-primary" id="btn-close-roadmap" style="padding:10px 26px; font-size:14px;">게임으로 복귀</button>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        /**
+         * ============================================================================
+         * 1. 타르보사우루스 중심 3단계 진화 테크트리 데이터
+         * ============================================================================
+         */
+        const SPECIES_DB = {
+            // TIER 0: 기본 시작 캐릭터 - 타르보사우루스 (유체)
+            tarbo_juv: {
+                id: 'tarbo_juv',
+                tier: 0,
+                name: '타르보사우루스',
+                role: '기본 포식자 / 균형형',
+                roleColor: '#f97316',
+                parent: null,
+                next: ['tarbo_berserk', 'tarbo_armored', 'tarbo_volcanic'],
+                desc: '아시아 백악기의 날렵한 폭군입니다. 좁고 긴 강력한 턱으로 사냥감을 물어뜯고 전방으로 빠르게 돌진합니다.',
+                stats: { maxHp: 145, speed: 280, dmg: 26, atkRate: 0.40, size: 20, skillCd: 2.4 },
+                skillName: '포식 돌진',
+                skillIcon: '💨',
+                atkLabel: '강력 물기',
+                colors: { primary: '#9a3412', secondary: '#f97316', ridge: '#fde047', belly: '#fed7aa', eye: '#facc15' },
+                anatomy: 'tarbo_base',
+                attackType: 'tarbo_bite'
+            },
+
+            // TIER 1: 3대 진화 분기 (DNA 12)
+            tarbo_berserk: {
+                id: 'tarbo_berserk',
+                tier: 1,
+                name: '광폭 타르보사우루스',
+                role: '폭군 루트 / 파쇄 물기 & 흡혈',
+                roleColor: '#ef4444',
+                parent: '타르보사우루스',
+                next: ['alberto_tarbo', 'nemegt_tyrant'],
+                desc: '거대해진 두개골과 치악력을 지녔습니다. 부채꼴 광역 물기 공격을 펼치며 적 처치 시 체력을 흡수합니다.',
+                stats: { maxHp: 215, speed: 300, dmg: 44, atkRate: 0.35, size: 25, skillCd: 2.6, lifesteal: 12 },
+                skillName: '광폭 돌격',
+                skillIcon: '🩸',
+                atkLabel: '파쇄 물기',
+                colors: { primary: '#991b1b', secondary: '#ef4444', ridge: '#fca5a5', belly: '#fecaca', eye: '#fef08a' },
+                anatomy: 'tarbo_berserk',
+                attackType: 'heavy_bite'
+            },
+            tarbo_armored: {
+                id: 'tarbo_armored',
+                tier: 1,
+                name: '갑주 타르보사우루스',
+                role: '중장갑 루트 / 골판 방어 & 반사',
+                roleColor: '#10b981',
+                parent: '타르보사우루스',
+                next: ['iron_bataar', 'quake_tarbo'],
+                desc: '등과 목에 단단한 골질 비늘 갑옷이 돋아났습니다. 최대 체력이 급증하고 부딪히는 적에게 반사 피해를 입힙니다.',
+                stats: { maxHp: 340, speed: 255, dmg: 36, atkRate: 0.44, size: 28, skillCd: 3.0, contactDmg: 28 },
+                skillName: '중장갑 박치기',
+                skillIcon: '🛡️',
+                atkLabel: '철갑 물기',
+                colors: { primary: '#065f46', secondary: '#10b981', ridge: '#fde047', belly: '#a7f3d0', eye: '#fde047' },
+                anatomy: 'tarbo_armored',
+                attackType: 'armor_slam'
+            },
+            tarbo_volcanic: {
+                id: 'tarbo_volcanic',
+                tier: 1,
+                name: '화산 타르보사우루스',
+                role: '원소 루트 / 용암탄 & 화염 포효',
+                roleColor: '#a855f7',
+                parent: '타르보사우루스',
+                next: ['inferno_breath', 'meteor_bringer'],
+                desc: '체내에 뜨거운 화산의 기운을 품었습니다. 물기와 함께 전방으로 작열하는 용암탄을 발사합니다.',
+                stats: { maxHp: 185, speed: 295, dmg: 34, atkRate: 0.36, size: 24, skillCd: 2.8 },
+                skillName: '화염 충격파',
+                skillIcon: '🔥',
+                atkLabel: '용암 물기',
+                colors: { primary: '#581c87', secondary: '#f97316', ridge: '#facc15', belly: '#e9d5ff', eye: '#38bdf8' },
+                anatomy: 'tarbo_volcanic',
+                attackType: 'lava_spit'
+            },
+
+            // TIER 2: 특화 진화 (DNA 35)
+            alberto_tarbo: {
+                id: 'alberto_tarbo',
+                tier: 2,
+                name: '알베르토-타르보',
+                role: '초고속 연타 / 출혈 학살자',
+                roleColor: '#f43f5e',
+                parent: '광폭 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '극한의 민첩성을 얻은 수각류입니다. 눈 깜짝할 새의 연속 물기와 잔상을 남기는 고속 돌진을 구사합니다.',
+                stats: { maxHp: 310, speed: 380, dmg: 52, atkRate: 0.21, size: 27, skillCd: 1.9, lifesteal: 15 },
+                skillName: '연쇄 그림자 돌진',
+                skillIcon: '⚡',
+                atkLabel: '광속 연타',
+                colors: { primary: '#881337', secondary: '#fb7185', ridge: '#ffe4e6', belly: '#fecdd3', eye: '#fef08a' },
+                anatomy: 'alberto_tarbo',
+                attackType: 'rapid_bite'
+            },
+            nemegt_tyrant: {
+                id: 'nemegt_tyrant',
+                tier: 2,
+                name: '네메그트 폭군',
+                role: '대지 분쇄 포효 / 광역 기절',
+                roleColor: '#dc2626',
+                parent: '광폭 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '네메그트 분지의 절대 지배자입니다. 거대한 턱으로 전방을 집어삼키고, 포효로 주변 적을 기절시킵니다.',
+                stats: { maxHp: 420, speed: 290, dmg: 82, atkRate: 0.44, size: 34, skillCd: 3.6, lifesteal: 20 },
+                skillName: '폭군의 포효 (스턴)',
+                skillIcon: '📢',
+                atkLabel: '분쇄 물기',
+                colors: { primary: '#7f1d1d', secondary: '#ef4444', ridge: '#facc15', belly: '#fca5a5', eye: '#ffffff' },
+                anatomy: 'nemegt_tyrant',
+                attackType: 'tyrant_crush'
+            },
+            iron_bataar: {
+                id: 'iron_bataar',
+                tier: 2,
+                name: '철갑 바타르',
+                role: '전방 무적 방패 / 가시 방출',
+                roleColor: '#059669',
+                parent: '갑주 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '거대한 골질 프릴 방패와 가시 갑옷을 둘렀습니다. 정면 공격을 막아내며 사방으로 골질 가시를 발사합니다.',
+                stats: { maxHp: 560, speed: 265, dmg: 56, atkRate: 0.42, size: 33, skillCd: 3.2, contactDmg: 50, frontShield: true },
+                skillName: '가시 갑옷 폭풍',
+                skillIcon: '🔰',
+                atkLabel: '방패 강타',
+                colors: { primary: '#064e3b', secondary: '#34d399', ridge: '#fef08a', belly: '#6ee7b7', eye: '#facc15' },
+                anatomy: 'iron_bataar',
+                attackType: 'shield_bash'
+            },
+            quake_tarbo: {
+                id: 'quake_tarbo',
+                tier: 2,
+                name: '거대 지진룡',
+                role: '발구르기 지진파 / 압도적 체력',
+                roleColor: '#0d9488',
+                parent: '갑주 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '산처럼 거대한 체구를 자랑합니다. 공격 시마다 지진 충격파를 일으켜 주변의 모든 적을 밀쳐냅니다.',
+                stats: { maxHp: 640, speed: 250, dmg: 68, atkRate: 0.48, size: 36, skillCd: 3.5, contactDmg: 60 },
+                skillName: '대지 붕괴 발구르기',
+                skillIcon: '🌋',
+                atkLabel: '지진 강타',
+                colors: { primary: '#115e59', secondary: '#2dd4bf', ridge: '#fde047', belly: '#99f6e4', eye: '#ff4d4d' },
+                anatomy: 'quake_tarbo',
+                attackType: 'quake_stomp'
+            },
+            inferno_breath: {
+                id: 'inferno_breath',
+                tier: 2,
+                name: '염화 브레스룡',
+                role: '3갈래 관통 화염 브레스',
+                roleColor: '#ea580c',
+                parent: '화산 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '목구멍에서 초고온의 불꽃을 뿜어냅니다. 적을 관통하는 3갈래 화염 브레스로 전장을 불바다로 만듭니다.',
+                stats: { maxHp: 290, speed: 325, dmg: 46, atkRate: 0.30, size: 29, skillCd: 2.6 },
+                skillName: '초열 화염 방사',
+                skillIcon: '☄️',
+                atkLabel: '화염 브레스',
+                colors: { primary: '#7c2d12', secondary: '#fb923c', ridge: '#fef08a', belly: '#fed7aa', eye: '#00f5d4' },
+                anatomy: 'inferno_breath',
+                attackType: 'flame_breath'
+            },
+            meteor_bringer: {
+                id: 'meteor_bringer',
+                tier: 2,
+                name: '유성 인도자',
+                role: '용암 장판 / 유성 소환',
+                roleColor: '#9333ea',
+                parent: '화산 타르보사우루스',
+                next: ['omega_tarbo_rex'],
+                desc: '고대 운석의 마력을 다루는 변종입니다. 용암탄이 착탄한 자리에 불타는 마그마 지대를 남깁니다.',
+                stats: { maxHp: 310, speed: 315, dmg: 50, atkRate: 0.38, size: 30, skillCd: 3.0 },
+                skillName: '유성우 낙하',
+                skillIcon: '🌠',
+                atkLabel: '마그마탄',
+                colors: { primary: '#3b0764', secondary: '#c084fc', ridge: '#f97316', belly: '#e9d5ff', eye: '#facc15' },
+                anatomy: 'meteor_bringer',
+                attackType: 'magma_orb'
+            },
+
+            // TIER 3: 최종 궁극 진화 (DNA 70)
+            omega_tarbo_rex: {
+                id: 'omega_tarbo_rex',
+                tier: 3,
+                name: '오메가 타르보사우루스 렉스',
+                role: '백악기 아시아의 절대자 / 최종 궁극체',
+                roleColor: '#ffd166',
+                parent: '모든 2단계 진화 계통',
+                next: [],
+                desc: '황금빛 왕관 뿔과 용암 갑주를 두른 전설의 궁극체입니다. 파멸의 턱 공격과 전방위 화염 충격파로 모든 적을 제압합니다.',
+                stats: { maxHp: 880, speed: 345, dmg: 125, atkRate: 0.32, size: 43, skillCd: 3.2, lifesteal: 28, contactDmg: 75, frontShield: true },
+                skillName: '백악기 종말의 포효',
+                skillIcon: '👑',
+                atkLabel: '파멸의 포식',
+                colors: { primary: '#450a0a', secondary: '#f59e0b', ridge: '#fef08a', belly: '#fde047', eye: '#00f5d4' },
+                anatomy: 'omega_tarbo_rex',
+                attackType: 'omega_apocalypse'
+            }
+        };
+
+        const EVO_THRESHOLDS = [12, 35, 70];
+
+        /**
+         * ============================================================================
+         * 2. 타르보사우루스 및 백악기 공룡 프로시저럴 벡터 렌더러
+         * ============================================================================
+         */
+        function drawDinosaur(ctx, dino, time) {
+            const { x, y, angle, size, colors, anatomy, walkCycle, biteAnim, dashTimer, hurtTimer, frontShield } = dino;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (hurtTimer > 0) {
+                ctx.filter = 'brightness(1.85) sepia(1) hue-rotate(-45deg) saturate(4)';
+            }
+
+            // 1) 바닥 그림자
+            ctx.save();
+            ctx.translate(5, 9);
+            ctx.rotate(angle);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+            ctx.beginPath();
+            ctx.ellipse(-size * 0.1, 0, size * 1.38, size * 0.68, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2) 돌진 잔상 오라
+            if (dashTimer > 0) {
+                ctx.save();
+                ctx.rotate(angle);
+                const grad = ctx.createLinearGradient(-size * 2.6, 0, size, 0);
+                grad.addColorStop(0, 'rgba(0, 245, 212, 0)');
+                grad.addColorStop(1, 'rgba(0, 245, 212, 0.48)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(-size * 0.6, 0, size * 1.9, size * 0.9, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.rotate(angle);
+
+            // 전방 골질 방패 (철갑 바타르 / 오메가 타르보)
+            if (frontShield) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(size * 0.45, 0, size * 1.3, -Math.PI * 0.4, Math.PI * 0.4);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3) 다관절 꼬리 (타르보사우루스 특유의 균형을 잡는 길고 굵은 꼬리)
+            const tailSegments = 8;
+            const tailLength = size * (anatomy === 'enemy_proto' ? 1.1 : 1.95);
+            const wag = Math.sin(walkCycle * 1.15 + time * 3.2) * 0.25;
+
+            ctx.lineCap = 'round';
+            let prevX = -size * 0.55;
+            let prevY = 0;
+            for (let i = 1; i <= tailSegments; i++) {
+                const t = i / tailSegments;
+                const segAngle = wag * t * 1.65;
+                const segDist = tailLength / tailSegments;
+                const currX = prevX - Math.cos(segAngle) * segDist;
+                const currY = prevY + Math.sin(segAngle) * segDist;
+                const radius = size * 0.5 * (1 - t * 0.84);
+
+                ctx.strokeStyle = colors.primary;
+                ctx.lineWidth = radius * 2;
+                ctx.beginPath();
+                ctx.moveTo(prevX, prevY);
+                ctx.lineTo(currX, currY);
+                ctx.stroke();
+
+                // 꼬리 등줄기 돌기
+                if (i % 2 === 1 && colors.ridge) {
+                    ctx.fillStyle = colors.ridge;
+                    ctx.beginPath();
+                    ctx.arc(currX, currY, radius * 0.42, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                prevX = currX;
+                prevY = currY;
+            }
+
+            // 4) 교차하는 뒷다리 및 3개 발톱
+            const legStride = Math.sin(walkCycle) * (size * 0.42);
+            [-1, 1].forEach(side => {
+                const offset = side === 1 ? legStride : -legStride;
+                ctx.save();
+                ctx.translate(-size * 0.18 + offset, side * size * 0.64);
+                ctx.fillStyle = colors.primary;
+                ctx.strokeStyle = '#090d0a';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, size * 0.38, size * 0.22, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 날카로운 발톱
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.moveTo(size * 0.3, -side * size * 0.06);
+                ctx.lineTo(size * 0.46, 0);
+                ctx.lineTo(size * 0.3, side * size * 0.06);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 5) 티라노사우루스과 특유의 작고 날카로운 2지 앞발 (Tiny two-fingered forelimbs)
+            const isSmallArmDino = anatomy.startsWith('tarbo') || anatomy === 'alberto_tarbo' || anatomy === 'nemegt_tyrant' || anatomy === 'iron_bataar' || anatomy === 'quake_tarbo' || anatomy === 'inferno_breath' || anatomy === 'meteor_bringer' || anatomy === 'omega_tarbo_rex';
+            if (isSmallArmDino) {
+                [-1, 1].forEach(side => {
+                    const armPush = biteAnim > 0 ? Math.sin(biteAnim * Math.PI) * size * 0.18 : 0;
+                    ctx.save();
+                    ctx.translate(size * 0.48 + armPush, side * size * 0.44);
+                    ctx.rotate(side * 0.28);
+                    ctx.fillStyle = colors.secondary;
+                    ctx.beginPath();
+                    ctx.ellipse(size * 0.1, 0, size * 0.18, size * 0.08, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // 2개의 작은 발톱
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.24, -2);
+                    ctx.lineTo(size * 0.33, -3);
+                    ctx.moveTo(size * 0.24, 2);
+                    ctx.lineTo(size * 0.33, 3);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+            } else if (anatomy === 'enemy_therizino') {
+                // 보스 테리지노사우루스의 거대한 낫 발톱
+                [-1, 1].forEach(side => {
+                    const slash = biteAnim > 0 ? Math.sin(biteAnim * Math.PI) * 0.8 : 0;
+                    ctx.save();
+                    ctx.translate(size * 0.4, side * size * 0.55);
+                    ctx.rotate(side * (0.4 - slash));
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 3;
+                    for (let c = -1; c <= 1; c++) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, c * 4);
+                        ctx.quadraticCurveTo(size * 0.55, c * 6, size * 0.95, -side * size * 0.25 + c * 4);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+            }
+
+            // 6) 근육질 몸통 & 등줄기 문양
+            ctx.fillStyle = colors.primary;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, size * 0.88, size * 0.56, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#090d0a';
+            ctx.stroke();
+
+            // 호랑이/파충류 줄무늬 패턴
+            ctx.fillStyle = colors.secondary;
+            for (let s = -2; s <= 1; s++) {
+                ctx.beginPath();
+                ctx.ellipse(s * size * 0.24, 0, size * 0.09, size * 0.42, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 등줄기 가시/능선 (Dorsal Ridge)
+            if (colors.ridge) {
+                ctx.fillStyle = colors.ridge;
+                for (let r = -3; r <= 2; r++) {
+                    ctx.beginPath();
+                    ctx.arc(r * size * 0.22, 0, size * (anatomy.includes('armored') || anatomy.includes('omega') ? 0.14 : 0.09), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 7) 타르보사우루스 특유의 길고 좁은 강력한 두개골 & 턱 애니메이션
+            const headX = size * 0.82;
+            const jawOpen = biteAnim > 0 ? Math.sin(biteAnim * Math.PI) * 0.52 : 0.04;
+
+            ctx.save();
+            ctx.translate(headX, 0);
+
+            // 물기 시 아래턱과 붉은 입안, 톱니 이빨 노출
+            if (jawOpen > 0.08) {
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.ellipse(size * 0.28, 0, size * 0.46, size * 0.3 * (1 + jawOpen), 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                for (let t = -3; t <= 3; t++) {
+                    ctx.beginPath();
+                    ctx.arc(size * 0.56, t * size * 0.065, size * 0.055, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 위턱/두개골 본체 (타르보사우루스의 좁고 긴 주둥이 실루엣)
+            ctx.fillStyle = colors.primary;
+            ctx.beginPath();
+            if (anatomy === 'enemy_proto') {
+                // 프로토케라톱스 부리 & 프릴
+                ctx.ellipse(size * 0.1, 0, size * 0.42, size * 0.36, 0, 0, Math.PI * 2);
+            } else {
+                ctx.moveTo(-size * 0.22, -size * 0.34);
+                ctx.quadraticCurveTo(size * 0.35, -size * 0.3, size * 0.68, -size * 0.16);
+                ctx.quadraticCurveTo(size * 0.78, 0, size * 0.68, size * 0.16);
+                ctx.quadraticCurveTo(size * 0.35, size * 0.3, -size * 0.22, size * 0.34);
+                ctx.closePath();
+            }
+            ctx.fill();
+            ctx.strokeStyle = '#090d0a';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // 주둥이 위 콧등 능선
+            ctx.fillStyle = colors.secondary;
+            ctx.beginPath();
+            ctx.ellipse(size * 0.26, 0, size * 0.34, size * 0.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 진화 단계별 머리 장식
+            if (anatomy === 'iron_bataar' || anatomy === 'omega_tarbo_rex') {
+                // 골질 왕관 뿔 & 프릴
+                ctx.fillStyle = colors.ridge;
+                [-1, 1].forEach(s => {
+                    ctx.beginPath();
+                    ctx.moveTo(-size * 0.05, s * size * 0.24);
+                    ctx.lineTo(-size * 0.42, s * size * 0.46);
+                    ctx.lineTo(size * 0.14, s * size * 0.14);
+                    ctx.fill();
+                });
+            }
+
+            // 눈 (호박색 포식자 눈동자)
+            ctx.fillStyle = colors.eye;
+            [-1, 1].forEach(s => {
+                ctx.beginPath();
+                ctx.arc(size * 0.16, s * size * 0.21, size * 0.085, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(size * 0.18, s * size * 0.21, size * 0.04, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors.eye;
+            });
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 3. 게임 엔진 초기화 및 상태 변수
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            if (player && (gameState === "START" || finished)) render();
+        });
+
+        const WORLD_SIZE = 2600;
+        let gameState = 'START';
+        let frameId = 0, finished = false;
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let lastTime = 0;
+        let elapsedTime = 0;
+        let screenShake = 0;
+        let autoAttackEnabled = true;
+
+        const camera = { x: WORLD_SIZE / 2, y: WORLD_SIZE / 2 };
+
+        // 입력 상태 (터치 조이스틱 + 키보드/마우스 겸용)
+        const keys = {};
+        const joystick = { active: false, touchId: null, originX: 0, originY: 0, dx: 0, dy: 0 };
+        let manualAttackHeld = false;
+
+        let player = null;
+        let lineage = [];
+        let enemies = [];
+        let dnaOrbs = [];
+        let projectiles = [];
+        let hazards = [];
+        let effects = [];
+        let floatingTexts = [];
+        let terrainDecor = [];
+
+        function generateTerrain() {
+            terrainDecor = [];
+            for (let i = 0; i < 150; i++) {
+                terrainDecor.push({
+                    x: Math.random() * WORLD_SIZE,
+                    y: Math.random() * WORLD_SIZE,
+                    r: 18 + Math.random() * 52,
+                    type: Math.random() < 0.6 ? 'sand' : (Math.random() < 0.8 ? 'rock' : 'fossil'),
+                    rot: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function initGame() {
+            const startSpec = SPECIES_DB.tarbo_juv;
+            player = {
+                specId: 'tarbo_juv',
+                tier: 0,
+                x: WORLD_SIZE / 2,
+                y: WORLD_SIZE / 2,
+                angle: 0,
+                hp: startSpec.stats.maxHp,
+                maxHp: startSpec.stats.maxHp,
+                speed: startSpec.stats.speed,
+                dmg: startSpec.stats.dmg,
+                atkRate: startSpec.stats.atkRate,
+                size: startSpec.stats.size,
+                skillCd: startSpec.stats.skillCd,
+                skillTimer: 0,
+                atkTimer: 0,
+                dashTimer: 0,
+                dashDir: { x: 1, y: 0 },
+                hurtTimer: 0,
+                walkCycle: 0,
+                biteAnim: 0,
+                kills: 0,
+                dna: 0,
+                nextEvoKills: EVO_THRESHOLDS[0],
+                colors: startSpec.colors,
+                anatomy: startSpec.anatomy,
+                attackType: startSpec.attackType,
+                lifesteal: 0,
+                contactDmg: 0,
+                frontShield: false,
+                meteorTimer: 0
+            };
+
+            lineage = [startSpec.name];
+            enemies = [];
+            dnaOrbs = [];
+            projectiles = [];
+            hazards = [];
+            effects = [];
+            floatingTexts = [];
+            elapsedTime = 0;
+            spawnAccumulator = 0;
+            camera.x = player.x; camera.y = player.y;
+            screenShake = 0;
+
+            generateTerrain();
+            updateHUD();
+
+            for (let i = 0; i < 14; i++) {
+                spawnEnemy(true);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. 백악기 적 공룡 스폰 (네메그트 분지 생태계)
+         * ============================================================================
+         */
+        const ENEMY_TYPES = [
+            {
+                name: '갈리미무스 (타조공룡)',
+                minTime: 0,
+                hp: 36, speed: 165, dmg: 9, size: 15, dnaValue: 1,
+                colors: { primary: '#ca8a04', secondary: '#facc15', ridge: null, belly: '#fef08a', eye: '#ef4444' },
+                anatomy: 'enemy_galli', ai: 'chase'
+            },
+            {
+                name: '프로토케라톱스',
+                minTime: 0,
+                hp: 58, speed: 125, dmg: 12, size: 17, dnaValue: 1,
+                colors: { primary: '#65a30d', secondary: '#a3e635', ridge: '#bef264', belly: '#ecfccb', eye: '#facc15' },
+                anatomy: 'enemy_proto', ai: 'chase'
+            },
+            {
+                name: '벨로시랩터 무리',
+                minTime: 16,
+                hp: 92, speed: 220, dmg: 17, size: 19, dnaValue: 2,
+                colors: { primary: '#b45309', secondary: '#f59e0b', ridge: '#fde047', belly: '#fef3c7', eye: '#ef4444' },
+                anatomy: 'enemy_raptor', ai: 'chase'
+            },
+            {
+                name: '오비랍토르 (알도둑)',
+                minTime: 32,
+                hp: 125, speed: 175, dmg: 20, size: 20, dnaValue: 3,
+                colors: { primary: '#7e22ce', secondary: '#c084fc', ridge: '#f43f5e', belly: '#f3e8ff', eye: '#4ade80' },
+                anatomy: 'enemy_raptor', ai: 'ranged'
+            },
+            {
+                name: '사우롤로푸스 (거대 오리주둥이)',
+                minTime: 52,
+                hp: 260, speed: 118, dmg: 28, size: 29, dnaValue: 4,
+                colors: { primary: '#0f766e', secondary: '#2dd4bf', ridge: '#99f6e4', belly: '#ccfbf1', eye: '#facc15' },
+                anatomy: 'enemy_proto', ai: 'chase'
+            },
+            {
+                name: '테리지노사우루스 (거대 낫발톱)',
+                minTime: 78,
+                hp: 540, speed: 160, dmg: 42, size: 37, dnaValue: 8,
+                colors: { primary: '#4c1d95', secondary: '#a855f7', ridge: '#fde047', belly: '#ddd6fe', eye: '#ff4d4d' },
+                anatomy: 'enemy_therizino', ai: 'chase'
+            }
+        ];
+
+        let spawnAccumulator = 0;
+
+        function spawnEnemy(nearStart = false) {
+            const available = ENEMY_TYPES.filter(e => elapsedTime >= e.minTime);
+            const template = available[Math.floor(Math.random() * available.length)];
+
+            const spawnAngle = Math.random() * Math.PI * 2;
+            const dist = nearStart ? (340 + Math.random() * 400) : (560 + Math.random() * 320);
+            let ex = Math.max(60, Math.min(WORLD_SIZE - 60, player.x + Math.cos(spawnAngle) * dist));
+            let ey = Math.max(60, Math.min(WORLD_SIZE - 60, player.y + Math.sin(spawnAngle) * dist));
+
+            const scaleMult = 1 + (elapsedTime / 170) * 0.45;
+
+            enemies.push({
+                ...template,
+                x: ex,
+                y: ey,
+                hp: Math.round(template.hp * scaleMult),
+                maxHp: Math.round(template.hp * scaleMult),
+                dmg: Math.round(template.dmg * scaleMult),
+                angle: Math.random() * Math.PI * 2,
+                walkCycle: Math.random() * 10,
+                biteAnim: 0,
+                hurtTimer: 0,
+                stunTimer: 0,
+                shootTimer: 1.5 + Math.random() * 1.5
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 5. 공격, 특수 스킬 및 진화 시스템
+         * ============================================================================
+         */
+        function triggerBasicAttack() {
+            const p = player;
+            if (p.atkTimer > 0 || gameState !== 'PLAYING') return;
+
+            p.atkTimer = p.atkRate;
+            p.biteAnim = 1.0;
+
+            // 가장 가까운 적 방향으로 자동 보정 (모바일 조작 편의성 극대화)
+            const nearest = findNearestEnemy(p.size * 5.5);
+            if (nearest && !joystick.active) {
+                p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+            }
+
+            const type = p.attackType;
+            const reach = p.size * (type === 'omega_apocalypse' ? 3.3 : (type === 'tyrant_crush' || type === 'heavy_bite' ? 2.85 : 2.45));
+            const arc = type === 'quake_stomp' ? Math.PI * 1.4 : Math.PI * 0.72;
+
+            // 전방 물기/강타 부채꼴 이펙트
+            effects.push({
+                type: 'slash',
+                x: p.x + Math.cos(p.angle) * (p.size * 0.7),
+                y: p.y + Math.sin(p.angle) * (p.size * 0.7),
+                angle: p.angle,
+                radius: reach,
+                arc: arc,
+                color: p.colors.secondary,
+                life: 0.2,
+                maxLife: 0.2
+            });
+
+            // 근접 범위 타격 판정
+            ;[...enemies].forEach(e => {
+                const dx = e.x - p.x;
+                const dy = e.y - p.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist <= reach + e.size) {
+                    const angleDiff = normalizeAngle(Math.atan2(dy, dx) - p.angle);
+                    if (Math.abs(angleDiff) <= arc * 0.68) {
+                        damageEnemy(e, p.dmg, p.angle, type === 'quake_stomp' || type === 'shield_bash' ? 250 : 125);
+                    }
+                }
+            });
+
+            // 원소/궁극 계통 추가 투사체 효과
+            if (type === 'lava_spit') {
+                spawnProjectile(p.x, p.y, p.angle, 600, p.dmg * 0.8, 12, '#f97316', false, 0.75);
+            } else if (type === 'flame_breath') {
+                [-0.2, 0, 0.2].forEach(off => {
+                    spawnProjectile(p.x, p.y, p.angle + off, 680, p.dmg * 0.75, 13, '#fb923c', true, 0.75);
+                });
+            } else if (type === 'magma_orb') {
+                spawnProjectile(p.x, p.y, p.angle, 520, p.dmg * 0.85, 14, '#c084fc', false, 0.75, true);
+            } else if (type === 'quake_stomp') {
+                effects.push({
+                    type: 'shockwave',
+                    x: p.x, y: p.y,
+                    radius: 15, maxRadius: p.size * 3.4,
+                    color: '#2dd4bf',
+                    life: 0.28, maxLife: 0.28
+                });
+            } else if (type === 'omega_apocalypse') {
+                [-0.24, 0, 0.24].forEach(off => {
+                    spawnProjectile(p.x, p.y, p.angle + off, 740, p.dmg * 0.7, 16, '#ffd166', true, 0.7);
+                });
+            }
+        }
+
+        function triggerActiveSkill() {
+            const p = player;
+            if (p.skillTimer > 0 || gameState !== 'PLAYING') return;
+
+            p.skillTimer = p.skillCd;
+            p.biteAnim = 1.0;
+
+            const spec = p.specId;
+
+            if (spec === 'nemegt_tyrant' || spec === 'omega_tarbo_rex') {
+                // 폭군의 포효: 광역 충격파 + 스턴
+                screenShake = spec === 'omega_tarbo_rex' ? 16 : 11;
+                const shockRadius = spec === 'omega_tarbo_rex' ? 340 : 250;
+                effects.push({
+                    type: 'shockwave',
+                    x: p.x, y: p.y,
+                    radius: 20, maxRadius: shockRadius,
+                    color: spec === 'omega_tarbo_rex' ? '#ffd166' : '#ef4444',
+                    life: 0.42, maxLife: 0.42
+                });
+                ;[...enemies].forEach(e => {
+                    if (Math.hypot(e.x - p.x, e.y - p.y) <= shockRadius) {
+                        e.stunTimer = 2.4;
+                        damageEnemy(e, p.dmg * 1.45, Math.atan2(e.y - p.y, e.x - p.x), 300);
+                    }
+                });
+                addFloatingText(p.x, p.y - 35, spec === 'omega_tarbo_rex' ? '종말의 포효!!' : '폭군의 포효!', '#ffd166');
+            } else if (spec === 'iron_bataar') {
+                // 사방 골질 가시 방출
+                screenShake = 9;
+                for (let i = 0; i < 14; i++) {
+                    const a = (Math.PI * 2 / 14) * i;
+                    spawnProjectile(p.x, p.y, a, 620, p.dmg * 1.1, 11, '#34d399', true, 0.75);
+                }
+                addFloatingText(p.x, p.y - 35, '가시 갑옷 폭풍!', '#34d399');
+            } else if (spec === 'quake_tarbo') {
+                // 대지 붕괴 발구르기
+                screenShake = 14;
+                effects.push({
+                    type: 'shockwave',
+                    x: p.x, y: p.y,
+                    radius: 20, maxRadius: 290,
+                    color: '#2dd4bf',
+                    life: 0.45, maxLife: 0.45
+                });
+                ;[...enemies].forEach(e => {
+                    if (Math.hypot(e.x - p.x, e.y - p.y) <= 290) {
+                        damageEnemy(e, p.dmg * 1.5, Math.atan2(e.y - p.y, e.x - p.x), 380);
+                    }
+                });
+                addFloatingText(p.x, p.y - 35, '대지 붕괴!', '#2dd4bf');
+            } else if (spec === 'tarbo_volcanic' || spec === 'inferno_breath' || spec === 'meteor_bringer') {
+                // 원소 폭발 / 유성우 방출
+                screenShake = 10;
+                const count = spec === 'tarbo_volcanic' ? 8 : 12;
+                for (let i = 0; i < count; i++) {
+                    const a = (Math.PI * 2 / count) * i;
+                    spawnProjectile(p.x, p.y, a, 540, p.dmg * 1.05, 14, '#f97316', true, 0.7, spec === 'meteor_bringer');
+                }
+                addFloatingText(p.x, p.y - 35, '화산 분출!', '#f97316');
+            } else {
+                // 돌진형 스킬 (타르보 기본, 광폭, 갑주, 알베르토)
+                p.dashTimer = 0.25;
+                p.dashDir = { x: Math.cos(p.angle), y: Math.sin(p.angle) };
+                screenShake = 7;
+            }
+        }
+
+        function spawnProjectile(x, y, angle, speed, dmg, radius, color, piercing = false, life = 0.8, leaveAcid = false) {
+            projectiles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                angle, dmg, radius, color, piercing, life, leaveAcid,
+                hitList: new Set(),
+                isEnemy: false
+            });
+        }
+
+        function damageEnemy(enemy, amount, knockAngle = 0, knockForce = 100) {
+            if (gameState !== "PLAYING" || enemy.hp <= 0) return;
+            enemy.hp -= amount;
+            enemy.hurtTimer = 0.12;
+            enemy.x += Math.cos(knockAngle) * (knockForce * 0.05);
+            enemy.y += Math.sin(knockAngle) * (knockForce * 0.05);
+
+            for (let i = 0; i < 4; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 50 + Math.random() * 100;
+                effects.push({
+                    type: 'particle',
+                    x: enemy.x, y: enemy.y,
+                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                    radius: 3 + Math.random() * 2.5,
+                    color: '#ef4444',
+                    life: 0.28, maxLife: 0.28
+                });
+            }
+
+            addFloatingText(enemy.x, enemy.y - enemy.size, `-${Math.round(amount)}`, '#fff');
+
+            if (enemy.hp <= 0) {
+                killEnemy(enemy);
+            }
+        }
+
+        function killEnemy(enemy) {
+            const idx = enemies.indexOf(enemy);
+            if (idx === -1) return;
+            enemies.splice(idx, 1);
+
+            player.kills++;
+
+            if (player.lifesteal > 0 && player.hp < player.maxHp) {
+                player.hp = Math.min(player.maxHp, player.hp + player.lifesteal);
+                addFloatingText(player.x, player.y - 25, `+${player.lifesteal} HP`, '#4ade80');
+            }
+
+            for (let i = 0; i < enemy.dnaValue; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = Math.random() * 18;
+                dnaOrbs.push({
+                    x: enemy.x + Math.cos(a) * d,
+                    y: enemy.y + Math.sin(a) * d,
+                    radius: 6,
+                    pulse: Math.random() * Math.PI * 2
+                });
+            }
+
+            updateHUD();
+        }
+
+        function collectDNA() {
+            player.dna++;
+            updateHUD();
+
+            const currentSpec = SPECIES_DB[player.specId];
+            if (currentSpec.next.length > 0 && player.dna >= player.nextEvoKills) {
+                openEvolutionModal();
+            }
+        }
+
+        function findNearestEnemy(maxRange) {
+            let best = null;
+            let bestDist = maxRange;
+            ;[...enemies].forEach(e => {
+                const d = Math.hypot(e.x - player.x, e.y - player.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = e;
+                }
+            });
+            return best;
+        }
+
+        /**
+         * ============================================================================
+         * 6. 진화 모달 & 테크트리 UI
+         * ============================================================================
+         */
+        function openEvolutionModal() {
+            gameState = 'EVO_SELECT';
+            clearInput();
+
+            const currentSpec = SPECIES_DB[player.specId];
+            const choices = currentSpec.next.map(id => SPECIES_DB[id]);
+
+            document.getElementById('evo-modal-tier').textContent = `TIER ${currentSpec.tier + 1} EVOLUTION`;
+            const container = document.getElementById('evo-cards-container');
+            container.innerHTML = '';
+
+            choices.forEach(spec => {
+                const card = document.createElement('div');
+                card.className = 'evo-card';
+                card.innerHTML = `
+                    <span class="evo-role-tag" style="background:${spec.roleColor}22; color:${spec.roleColor}; border:1px solid ${spec.roleColor};">${spec.role}</span>
+                    <canvas width="130" height="130"></canvas>
+                    <h3>${spec.name}</h3>
+                    <p class="evo-desc">${spec.desc}</p>
+                    <div class="evo-stats">
+                        <div><span>최대 체력</span><strong style="color:#4ade80;">${spec.stats.maxHp}</strong></div>
+                        <div><span>공격력 / 속도</span><strong style="color:#fbbf24;">${spec.stats.dmg} / ${spec.stats.speed}</strong></div>
+                        <div><span>특수 스킬</span><strong style="color:#00f5d4;">${spec.skillName}</strong></div>
+                    </div>
+                `;
+
+                const previewCanvas = card.querySelector('canvas');
+                const pCtx = previewCanvas.getContext('2d');
+                drawDinosaur(pCtx, {
+                    x: 65, y: 65, angle: -Math.PI / 6,
+                    size: Math.min(26, spec.stats.size * 0.85),
+                    colors: spec.colors,
+                    anatomy: spec.anatomy,
+                    walkCycle: 1.1,
+                    biteAnim: 0.45,
+                    dashTimer: 0,
+                    hurtTimer: 0,
+                    frontShield: spec.stats.frontShield
+                }, 0.5);
+
+                card.addEventListener('click', () => selectEvolution(spec.id));
+                container.appendChild(card);
+            });
+
+            document.getElementById('evo-modal').classList.add('active');
+        }
+
+        function selectEvolution(newSpecId) {
+            const spec = SPECIES_DB[newSpecId];
+            const hpRatio = player.hp / player.maxHp;
+
+            player.specId = spec.id;
+            player.tier = spec.tier;
+            player.maxHp = spec.stats.maxHp;
+            player.hp = Math.min(player.maxHp, Math.round(player.maxHp * Math.max(hpRatio, 0.8)));
+            player.speed = spec.stats.speed;
+            player.dmg = spec.stats.dmg;
+            player.atkRate = spec.stats.atkRate;
+            player.size = spec.stats.size;
+            player.skillCd = spec.stats.skillCd;
+            player.skillTimer = 0;
+            player.colors = spec.colors;
+            player.anatomy = spec.anatomy;
+            player.attackType = spec.attackType;
+            player.lifesteal = spec.stats.lifesteal || 0;
+            player.contactDmg = spec.stats.contactDmg || 0;
+            player.frontShield = spec.stats.frontShield || false;
+
+            lineage.push(spec.name);
+
+            if (spec.tier < EVO_THRESHOLDS.length) {
+                player.nextEvoKills = EVO_THRESHOLDS[spec.tier];
+            } else {
+                player.nextEvoKills = 9999;
+            }
+
+            effects.push({
+                type: 'shockwave',
+                x: player.x, y: player.y,
+                radius: 10, maxRadius: 270,
+                color: '#00f5d4',
+                life: 0.5, maxLife: 0.5
+            });
+            screenShake = 14;
+            addFloatingText(player.x, player.y - 42, `진화: ${spec.name}!`, '#00f5d4');
+
+            document.getElementById('evo-modal').classList.remove('active');
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            updateHUD();
+        }
+
+        function renderRoadmapModal() {
+            const container = document.getElementById('roadmap-container');
+            container.innerHTML = '';
+
+            const tiers = [
+                { tier: 0, label: 'TIER 0 : 기본 시작종' },
+                { tier: 1, label: 'TIER 1 : 1차 진화 분기 (DNA 12)' },
+                { tier: 2, label: 'TIER 2 : 전문화 진화 (DNA 35)' },
+                { tier: 3, label: 'TIER 3 : 백악기 아시아의 절대자 (DNA 70)' }
+            ];
+
+            tiers.forEach(t => {
+                const row = document.createElement('div');
+                row.className = 'tree-tier-row';
+                row.innerHTML = `<div class="tier-label">${t.label}</div>`;
+
+                const nodesWrap = document.createElement('div');
+                nodesWrap.className = 'tree-nodes';
+
+                Object.values(SPECIES_DB).filter(s => s.tier === t.tier).forEach(s => {
+                    const node = document.createElement('div');
+                    node.className = 'tree-node';
+                    if (s.id === player.specId) node.classList.add('current');
+                    else if (lineage.includes(s.name)) node.classList.add('unlocked');
+
+                    node.innerHTML = `
+                        <div class="tree-node-name" style="color:${s.roleColor};">${s.name}</div>
+                        <div class="tree-node-parent">${s.parent ? `← ${s.parent}` : '기본 타르보사우루스'}</div>
+                        <div style="font-size:10px; color:#cbd5e1; margin-top:3px;">${s.role}</div>
+                    `;
+                    nodesWrap.appendChild(node);
+                });
+
+                row.appendChild(nodesWrap);
+                container.appendChild(row);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 7. 메인 게임 루프 (Update & Render)
+         * ============================================================================
+         */
+        function update(dt) {
+            if (gameState !== 'PLAYING') return;
+
+            elapsedTime += dt;
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
+
+            const p = player;
+            if (p.skillTimer > 0) p.skillTimer = Math.max(0, p.skillTimer - dt);
+            if (p.atkTimer > 0) p.atkTimer = Math.max(0, p.atkTimer - dt);
+            if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - dt);
+            if (p.biteAnim > 0) p.biteAnim = Math.max(0, p.biteAnim - dt * 4.5);
+
+            // 이동 벡터 계산 (가상 조이스틱 + 키보드 겸용)
+            let moveX = 0, moveY = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+            if (joystick.active) {
+                moveX = joystick.dx;
+                moveY = joystick.dy;
+            }
+
+            if (p.dashTimer > 0) {
+                p.dashTimer -= dt;
+                const dashSpeed = p.speed * 2.6;
+                p.x += p.dashDir.x * dashSpeed * dt;
+                p.y += p.dashDir.y * dashSpeed * dt;
+                p.walkCycle += dt * 22;
+
+                ;[...enemies].forEach(e => {
+                    if (Math.hypot(e.x - p.x, e.y - p.y) < p.size + e.size + 12) {
+                        if (e.hurtTimer <= 0) {
+                            damageEnemy(e, p.dmg * 1.2, p.angle, 280);
+                        }
+                    }
+                });
+            } else {
+                const len = Math.hypot(moveX, moveY);
+                if (len > 0.08) {
+                    const nx = moveX / Math.max(1, len);
+                    const ny = moveY / Math.max(1, len);
+                    p.x += nx * p.speed * dt;
+                    p.y += ny * p.speed * dt;
+                    p.angle = Math.atan2(ny, nx);
+                    p.walkCycle += dt * (p.speed * 0.045);
+                }
+            }
+
+            p.x = Math.max(p.size, Math.min(WORLD_SIZE - p.size, p.x));
+            p.y = Math.max(p.size, Math.min(WORLD_SIZE - p.size, p.y));
+
+            camera.x += (p.x - camera.x) * Math.min(1, dt * 8.5);
+            camera.y += (p.y - camera.y) * Math.min(1, dt * 8.5);
+
+            // 공격 실행 (수동 버튼 홀드 또는 자동 물기 ON 상태일 때 사거리 내 적 감지)
+            if (p.atkTimer <= 0) {
+                const hasTarget = enemies.some(e => Math.hypot(e.x - p.x, e.y - p.y) < p.size * 3.8);
+                if (manualAttackHeld || (autoAttackEnabled && hasTarget)) {
+                    triggerBasicAttack();
+                }
+            }
+
+            // 적 스폰
+            const maxEnemies = Math.min(38, 12 + Math.floor(elapsedTime / 6));
+            spawnAccumulator += dt;
+            const spawnInterval = Math.max(0.45, 1.35 - elapsedTime * 0.008);
+            if (spawnAccumulator >= spawnInterval && enemies.length < maxEnemies) {
+                spawnAccumulator = 0;
+                spawnEnemy(false);
+            }
+
+            // 적 업데이트
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.hurtTimer > 0) e.hurtTimer -= dt;
+                if (e.biteAnim > 0) e.biteAnim = Math.max(0, e.biteAnim - dt * 4);
+                if (e.stunTimer > 0) {
+                    e.stunTimer -= dt;
+                    continue;
+                }
+
+                const dx = p.x - e.x;
+                const dy = p.y - e.y;
+                const dist = Math.hypot(dx, dy);
+                const toPlayerAngle = Math.atan2(dy, dx);
+                e.angle = toPlayerAngle;
+
+                if (e.ai === 'ranged' && dist < 320 && dist > 150) {
+                    e.shootTimer -= dt;
+                    if (e.shootTimer <= 0) {
+                        e.shootTimer = 2.4;
+                        e.biteAnim = 1.0;
+                        projectiles.push({
+                            x: e.x, y: e.y,
+                            vx: Math.cos(toPlayerAngle) * 320,
+                            vy: Math.sin(toPlayerAngle) * 320,
+                            angle: toPlayerAngle,
+                            dmg: e.dmg,
+                            radius: 8,
+                            color: '#c084fc',
+                            piercing: false,
+                            life: 1.4,
+                            isEnemy: true
+                        });
+                    }
+                } else {
+                    e.x += Math.cos(toPlayerAngle) * e.speed * dt;
+                    e.y += Math.sin(toPlayerAngle) * e.speed * dt;
+                    e.walkCycle += dt * 10;
+                }
+
+                if (dist < p.size + e.size) {
+                    if (p.contactDmg > 0 && e.hurtTimer <= 0) {
+                        damageEnemy(e, p.contactDmg, toPlayerAngle + Math.PI, 200);
+                    }
+
+                    if (e.hp > 0 && p.hurtTimer <= 0 && p.dashTimer <= 0) {
+                        const attackDir = Math.abs(normalizeAngle((toPlayerAngle + Math.PI) - p.angle));
+                        if (p.frontShield && attackDir < Math.PI * 0.42) {
+                            damageEnemy(e, p.dmg * 0.6, toPlayerAngle + Math.PI, 260);
+                            p.hurtTimer = 0.35;
+                            addFloatingText(p.x, p.y - 30, '방패 방어!', '#34d399');
+                        } else {
+                            p.hp -= e.dmg;
+                            p.hurtTimer = 0.55;
+                            e.biteAnim = 1.0;
+                            screenShake = 8;
+                            addFloatingText(p.x, p.y - 25, `-${e.dmg}`, '#ff4d4d');
+                            if (p.hp <= 0) {
+                                p.hp = 0;
+                                triggerGameOver();
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 투사체 업데이트
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                proj.x += proj.vx * dt;
+                proj.y += proj.vy * dt;
+                proj.life -= dt;
+
+                if (proj.isEnemy) {
+                    if (Math.hypot(proj.x - p.x, proj.y - p.y) < p.size + proj.radius) {
+                        if (p.hurtTimer <= 0 && p.dashTimer <= 0) {
+                            p.hp -= proj.dmg;
+                            p.hurtTimer = 0.45;
+                            addFloatingText(p.x, p.y - 25, `-${proj.dmg}`, '#ff4d4d');
+                            if (p.hp <= 0) { triggerGameOver(); return; }
+                        }
+                        projectiles.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const e = enemies[j];
+                        if (proj.hitList.has(e)) continue;
+                        if (Math.hypot(proj.x - e.x, proj.y - e.y) < e.size + proj.radius) {
+                            proj.hitList.add(e);
+                            damageEnemy(e, proj.dmg, proj.angle, 80);
+                            if (proj.leaveAcid) {
+                                hazards.push({ x: proj.x, y: proj.y, radius: 52, dmg: proj.dmg * 0.45, life: 3.2, tick: 0 });
+                            }
+                            if (!proj.piercing) {
+                                proj.life = 0;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (proj.life <= 0) {
+                    if (proj.leaveAcid && !proj.isEnemy) {
+                        hazards.push({ x: proj.x, y: proj.y, radius: 52, dmg: proj.dmg * 0.45, life: 3.2, tick: 0 });
+                    }
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // 용암/독 장판 업데이트
+            for (let i = hazards.length - 1; i >= 0; i--) {
+                const h = hazards[i];
+                h.life -= dt;
+                h.tick -= dt;
+                if (h.tick <= 0) {
+                    h.tick = 0.45;
+                    ;[...enemies].forEach(e => {
+                        if (Math.hypot(e.x - h.x, e.y - h.y) < h.radius + e.size) {
+                            damageEnemy(e, h.dmg, 0, 0);
+                        }
+                    });
+                }
+                if (h.life <= 0) hazards.splice(i, 1);
+            }
+
+            // DNA 구슬 자석 흡수
+            const magnetRange = 145 + p.size * 1.5;
+            for (let i = dnaOrbs.length - 1; i >= 0; i--) {
+                const orb = dnaOrbs[i];
+                orb.pulse += dt * 5;
+                const dx = p.x - orb.x;
+                const dy = p.y - orb.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 0 && dist < magnetRange) {
+                    const pullSpeed = 440 * (1 - dist / magnetRange) + 190;
+                    orb.x += (dx / dist) * pullSpeed * dt;
+                    orb.y += (dy / dist) * pullSpeed * dt;
+                }
+
+                if (dist < p.size + orb.radius + 8) {
+                    dnaOrbs.splice(i, 1);
+                    collectDNA();
+                    if (gameState !== "PLAYING") return;
+                }
+            }
+
+            // 이펙트 & 텍스트 업데이트
+            for (let i = effects.length - 1; i >= 0; i--) {
+                const eff = effects[i];
+                eff.life -= dt;
+                if (eff.type === 'particle') {
+                    eff.x += eff.vx * dt;
+                    eff.y += eff.vy * dt;
+                } else if (eff.type === 'shockwave') {
+                    const progress = 1 - eff.life / eff.maxLife;
+                    eff.radius = 20 + (eff.maxRadius - 20) * progress;
+                }
+                if (eff.life <= 0) effects.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 34 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        function render() {
+            ctx.save();
+            // 백악기 네메그트 분지 지형색 (어두운 사암 & 고대 삼림 톤)
+            ctx.fillStyle = '#141712';
+            ctx.fillRect(0, 0, width, height);
+
+            const shakeX = !reducedMotion && screenShake > 0 ? (Math.random() - 0.5) * Math.min(6, screenShake) : 0;
+            const shakeY = !reducedMotion && screenShake > 0 ? (Math.random() - 0.5) * Math.min(6, screenShake) : 0;
+
+            ctx.translate(width / 2 - camera.x + shakeX, height / 2 - camera.y + shakeY);
+
+            // 1) 지형 그리드
+            const gridSize = 120;
+            const startX = Math.floor((camera.x - width / 2) / gridSize) * gridSize;
+            const endX = camera.x + width / 2 + gridSize;
+            const startY = Math.floor((camera.y - height / 2) / gridSize) * gridSize;
+            const endY = camera.y + height / 2 + gridSize;
+
+            ctx.strokeStyle = 'rgba(255, 235, 200, 0.035)';
+            ctx.lineWidth = 1;
+            for (let gx = Math.max(0, startX); gx <= Math.min(WORLD_SIZE, endX); gx += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(gx, Math.max(0, startY));
+                ctx.lineTo(gx, Math.min(WORLD_SIZE, endY));
+                ctx.stroke();
+            }
+            for (let gy = Math.max(0, startY); gy <= Math.min(WORLD_SIZE, endY); gy += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(Math.max(0, startX), gy);
+                ctx.lineTo(Math.min(WORLD_SIZE, endX), gy);
+                ctx.stroke();
+            }
+
+            // 지형 디테일 (고대 사암, 암석, 화석)
+            terrainDecor.forEach(d => {
+                if (Math.abs(d.x - camera.x) > width / 2 + 100 || Math.abs(d.y - camera.y) > height / 2 + 100) return;
+                ctx.save();
+                ctx.translate(d.x, d.y);
+                ctx.rotate(d.rot);
+                if (d.type === 'sand') {
+                    ctx.fillStyle = 'rgba(68, 52, 34, 0.28)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, d.r, d.r * 0.62, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (d.type === 'rock') {
+                    ctx.fillStyle = 'rgba(46, 48, 42, 0.55)';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, d.r * 0.42, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, d.r * 0.35, 0, Math.PI * 1.6);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // 경계선
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+            // 2) 마그마/독 장판
+            hazards.forEach(h => {
+                ctx.save();
+                ctx.fillStyle = `rgba(249, 115, 22, ${Math.min(0.42, h.life * 0.25)})`;
+                ctx.beginPath();
+                ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = `rgba(250, 204, 21, ${Math.min(0.7, h.life * 0.4)})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 3) DNA 구슬
+            dnaOrbs.forEach(orb => {
+                const r = orb.radius + Math.sin(orb.pulse) * 1.8;
+                ctx.save();
+                ctx.fillStyle = '#00f5d4';
+                ctx.shadowColor = '#00f5d4';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(orb.x, orb.y, r * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 4) 적 공룡 렌더링
+            enemies.forEach(e => {
+                if (Math.abs(e.x - camera.x) > width / 2 + 100 || Math.abs(e.y - camera.y) > height / 2 + 100) return;
+                drawDinosaur(ctx, e, elapsedTime);
+
+                if (e.stunTimer > 0) {
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⚡STUN', e.x, e.y - e.size - 16);
+                }
+
+                if (e.hp < e.maxHp) {
+                    const barW = e.size * 1.8;
+                    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                    ctx.fillRect(e.x - barW / 2, e.y - e.size - 12, barW, 5);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(e.x - barW / 2, e.y - e.size - 12, barW * (e.hp / e.maxHp), 5);
+                }
+            });
+
+            // 5) 플레이어 타르보사우루스 렌더링
+            if (player) {
+                drawDinosaur(ctx, player, elapsedTime);
+            }
+
+            // 6) 투사체
+            projectiles.forEach(proj => {
+                ctx.save();
+                ctx.translate(proj.x, proj.y);
+                ctx.rotate(proj.angle);
+                ctx.fillStyle = proj.color;
+                ctx.shadowColor = proj.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, proj.radius * 1.6, proj.radius * 0.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 7) 이펙트
+            effects.forEach(eff => {
+                const alpha = eff.life / eff.maxLife;
+                ctx.save();
+                if (eff.type === 'slash') {
+                    ctx.translate(eff.x, eff.y);
+                    ctx.rotate(eff.angle);
+                    ctx.strokeStyle = eff.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.lineWidth = 8 * alpha;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, eff.radius * 0.85, -eff.arc * 0.5, eff.arc * 0.5);
+                    ctx.stroke();
+                } else if (eff.type === 'shockwave') {
+                    ctx.strokeStyle = eff.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(eff.x, eff.y, eff.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (eff.type === 'particle') {
+                    ctx.fillStyle = eff.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.beginPath();
+                    ctx.arc(eff.x, eff.y, eff.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+
+            // 8) 플로팅 텍스트
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+                ctx.font = '900 14px "Noto Sans KR", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            frameId = 0;
+            if (finished || document.hidden) return;
+            const dt = Math.max(0, Math.min(0.05, (timestamp - lastTime) / 1000));
+            lastTime = timestamp;
+
+            update(dt);
+            render();
+
+            if (!finished && !document.hidden) frameId = requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * ============================================================================
+         * 8. HUD & 모바일 버튼 쿨타임 동기화
+         * ============================================================================
+         */
+        function updateHUD() {
+            if (!player) return;
+            const spec = SPECIES_DB[player.specId];
+
+            document.getElementById('hud-tier').textContent = `TIER ${player.tier}`;
+            document.getElementById('hud-species').textContent = spec.name;
+
+            const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById('hp-fill').style.width = `${hpPct}%`;
+            document.getElementById('hp-text').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+
+            // 모바일 우측 액션 버튼 라벨 및 쿨타임 오버레이 업데이트
+            document.getElementById('skill-btn-icon').textContent = spec.skillIcon;
+            document.getElementById('skill-btn-label').textContent = player.skillTimer > 0 ? `${player.skillTimer.toFixed(1)}s` : spec.skillName;
+            document.getElementById('atk-btn-label').textContent = spec.atkLabel;
+
+            const cdPct = player.skillTimer > 0 ? (player.skillTimer / player.skillCd) * 100 : 0;
+            document.getElementById('skill-cd-overlay').style.height = `${cdPct}%`;
+
+            // DNA 게이지
+            const prevThreshold = player.tier === 0 ? 0 : EVO_THRESHOLDS[player.tier - 1];
+            if (spec.next.length === 0) {
+                document.getElementById('dna-text').textContent = '궁극 진화 (MAX)';
+                document.getElementById('dna-fill').style.width = '100%';
+            } else {
+                const currentStep = Math.max(0, player.dna - prevThreshold);
+                const neededStep = player.nextEvoKills - prevThreshold;
+                const dnaPct = Math.min(100, (currentStep / neededStep) * 100);
+                document.getElementById('dna-text').textContent = `${player.dna} / ${player.nextEvoKills}`;
+                document.getElementById('dna-fill').style.width = `${dnaPct}%`;
+            }
+
+            document.getElementById('hud-kills').textContent = player.kills;
+            document.getElementById('hud-score').textContent = calculateScore().toLocaleString('ko-KR');
+            const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+            const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+            document.getElementById('hud-time').textContent = `${mins}:${secs}`;
+            document.getElementById('hud-wave').textContent = `Lv.${1 + Math.floor(elapsedTime / 20)}`;
+        }
+
+        function calculateScore() {
+            return Math.min(1000000000, Math.max(0, Math.floor(player.kills * 100 + elapsedTime * 10 + player.tier * 500)));
+        }
+        function triggerGameOver() {
+            if (finished) return;
+            finished = true;
+            gameState = 'GAMEOVER';
+            player.hp = 0;
+            cancelAnimationFrame(frameId); frameId = 0;
+            clearInput();
+            updateHUD();
+            const score = calculateScore();
+            if (window.PlayRoom && typeof window.PlayRoom.gameOver === 'function') {
+                PlayRoom.gameOver(Math.min(1000000000, Math.max(0, Math.floor(score))));
+            } else {
+                // 로컬 단독 실행 시 별도 결과 모달 없이 기존 시작 화면을 재사용
+                document.querySelector('#start-modal .modal-subtitle').textContent = `연습 종료 · ${score.toLocaleString('ko-KR')}점 (랭킹 미연결)`;
+                document.getElementById('btn-start-game').textContent = '다시 연습하기';
+                document.getElementById('start-modal').classList.add('active');
+            }
+        }
+
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 0.72 });
+        }
+
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        /**
+         * ============================================================================
+         * 9. 모바일 플로팅 반투명 조이스틱 & 멀티터치 버튼 이벤트
+         * ============================================================================
+         */
+        const joyArea = document.getElementById('joystick-touch-area');
+        const joyBase = document.getElementById('joystick-base');
+        const joyKnob = document.getElementById('joystick-knob');
+
+        function resetJoystickVisual() {
+            joyBase.classList.remove('active');
+            joyBase.style.left = '';
+            joyBase.style.bottom = '';
+            joyBase.style.top = '';
+            joyKnob.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function updateJoystickFromPoint(clientX, clientY) {
+            const maxR = 44;
+            let dx = clientX - joystick.originX;
+            let dy = clientY - joystick.originY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+
+            joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+            joystick.dx = dx / maxR;
+            joystick.dy = dy / maxR;
+        }
+
+        const btnAttack = document.getElementById('btn-attack');
+        const btnSkill = document.getElementById('btn-skill');
+        let attackPointer = null, skillPointer = null;
+        function clearInput() {
+            Object.keys(keys).forEach(k => keys[k] = false);
+            joystick.active = false; joystick.touchId = null; joystick.dx = 0; joystick.dy = 0;
+            manualAttackHeld = false; attackPointer = null; skillPointer = null;
+            btnAttack.classList.remove('pressed'); btnSkill.classList.remove('pressed');
+            resetJoystickVisual();
+        }
+        joyArea.addEventListener('pointerdown', e => {
+            if (gameState !== 'PLAYING' || joystick.touchId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            e.preventDefault(); joyArea.setPointerCapture(e.pointerId);
+            joystick.touchId = e.pointerId; joystick.active = true;
+            joystick.originX = e.clientX; joystick.originY = e.clientY;
+            joystick.dx = joystick.dy = 0;
+            joyBase.classList.add('active');
+            const radius = joyBase.offsetWidth / 2;
+            joyBase.style.left = `${Math.max(0, Math.min(width - radius * 2, e.clientX - radius))}px`;
+            joyBase.style.top = `${Math.max(0, Math.min(height - radius * 2, e.clientY - joyArea.getBoundingClientRect().top - radius))}px`;
+            joyBase.style.bottom = 'auto';
+        });
+        joyArea.addEventListener('pointermove', e => {
+            if (joystick.active && joystick.touchId === e.pointerId) updateJoystickFromPoint(e.clientX, e.clientY);
+        });
+        const stopJoy = e => { if (joystick.touchId !== e.pointerId) return; joystick.touchId = null; joystick.active = false; joystick.dx = joystick.dy = 0; resetJoystickVisual(); };
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) joyArea.addEventListener(type, stopJoy);
+        btnAttack.addEventListener('pointerdown', e => {
+            if (gameState !== 'PLAYING' || attackPointer !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            e.preventDefault(); btnAttack.setPointerCapture(e.pointerId); attackPointer = e.pointerId;
+            manualAttackHeld = true; btnAttack.classList.add('pressed'); triggerBasicAttack();
+        });
+        const stopAttack = e => { if (attackPointer !== e.pointerId) return; attackPointer = null; manualAttackHeld = false; btnAttack.classList.remove('pressed'); };
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btnAttack.addEventListener(type, stopAttack);
+        btnSkill.addEventListener('pointerdown', e => {
+            if (gameState !== 'PLAYING' || skillPointer !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            e.preventDefault(); btnSkill.setPointerCapture(e.pointerId); skillPointer = e.pointerId;
+            btnSkill.classList.add('pressed'); triggerActiveSkill();
+        });
+        const stopSkill = e => { if (skillPointer !== e.pointerId) return; skillPointer = null; btnSkill.classList.remove('pressed'); };
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btnSkill.addEventListener(type, stopSkill);
+        btnAttack.addEventListener('click', e => { if (e.detail === 0 && gameState === 'PLAYING') triggerBasicAttack(); });
+        btnSkill.addEventListener('click', e => { if (e.detail === 0 && gameState === 'PLAYING') triggerActiveSkill(); });
+        window.addEventListener('blur', clearInput);
+        document.addEventListener('visibilitychange', () => {
+            clearInput(); cancelAnimationFrame(frameId); frameId = 0;
+            if (!document.hidden && !finished && gameState !== 'START') { lastTime = performance.now(); frameId = requestAnimationFrame(gameLoop); }
+        });
+        window.addEventListener('pagehide', () => { clearInput(); cancelAnimationFrame(frameId); frameId = 0; });
+        window.addEventListener('pageshow', e => { if (e.persisted && !finished && gameState !== 'START' && !frameId) { lastTime = performance.now(); frameId = requestAnimationFrame(gameLoop); } });
+
+        // 자동 물기 토글 버튼
+        const btnToggleAuto = document.getElementById('btn-toggle-auto');
+        btnToggleAuto.addEventListener('click', () => {
+            autoAttackEnabled = !autoAttackEnabled;
+            btnToggleAuto.textContent = autoAttackEnabled ? '⚔️ 자동물기 ON' : '⚔️ 자동물기 OFF';
+            btnToggleAuto.classList.toggle('active', autoAttackEnabled);
+        });
+
+        // 키보드 호환 (WASD / 방향키 / Space / J)
+        window.addEventListener('keydown', e => {
+            if (gameState !== 'PLAYING') return;
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+            keys[e.code] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                triggerActiveSkill();
+            } else if (e.code === 'KeyJ' || e.code === 'Enter') {
+                triggerBasicAttack();
+            }
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+
+        // 시작 / 재시작 / 테크트리 모달 버튼
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            if (gameState !== 'START' && !(finished && !window.PlayRoom)) return;
+            document.getElementById('start-modal').classList.remove('active');
+            cancelAnimationFrame(frameId); frameId = 0; finished = false;
+            clearInput(); initGame();
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            frameId = requestAnimationFrame(gameLoop);
+        });
+
+        document.getElementById('btn-open-roadmap').addEventListener('click', () => {
+            if (gameState === 'PLAYING') {
+                gameState = 'ROADMAP';
+                clearInput();
+                renderRoadmapModal();
+                document.getElementById('roadmap-modal').classList.add('active');
+            }
+        });
+
+        document.getElementById('btn-close-roadmap').addEventListener('click', () => {
+            if (gameState !== 'ROADMAP') return;
+            document.getElementById('roadmap-modal').classList.remove('active');
+            clearInput();
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+        });
+
+        // 시작 모달 내 기본 타르보사우루스 미리보기 렌더링
+        function renderStartPreview() {
+            const sc = document.getElementById('start-preview-canvas');
+            const sctx = sc.getContext('2d');
+            const tarbo = SPECIES_DB.tarbo_juv;
+            drawDinosaur(sctx, {
+                x: 65, y: 65, angle: -Math.PI / 6,
+                size: 25,
+                colors: tarbo.colors,
+                anatomy: tarbo.anatomy,
+                walkCycle: 1.0,
+                biteAnim: 0.45,
+                dashTimer: 0,
+                hurtTimer: 0,
+                frontShield: false
+            }, 0.5);
+        }
+
+        renderStartPreview();
+        initGame();
+        gameState = 'START';
+        render();
+        document.getElementById('arcade-sdk-warning').hidden = !!window.PlayRoom;
+    });
+    </script>
+</body>
+</html>
