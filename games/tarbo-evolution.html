@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="game-id" content="tarbo-evolution">
     <meta name="game-title" content="타르보 에볼루션: 백악기의 왕">
-    <meta name="game-description" content="타르보사우루스로 사냥하고 DNA를 모아 진화하며 오래 살아남으세요.">
+    <meta name="game-description" content="시간과 진화에 따라 강해지는 공룡 무리와 정예 포식자를 피해 살아남으세요.">
     <meta name="game-icon" content="🦖">
     <meta name="game-order" content="130">
     <link rel="stylesheet" href="../core/style.css">
@@ -729,7 +729,7 @@
                 <div>🧬 <strong>진화 테크트리:</strong> 적 처치 후 DNA를 모으면 3갈래 진화 선택!</div>
             </div>
 
-            <p class="modal-subtitle">점수: 처치 100점 · 생존 1초당 10점 · 진화 단계당 500점<br>PC: WASD/방향키 이동, J 물기, 스페이스 특수 스킬</p>
+            <p class="modal-subtitle"><strong style="color:#ffd166">HARD SURVIVAL · 15초마다 위험도 상승 · 진화 시 적도 강화</strong><br>25초마다 정예 포식자 등장!<br>점수: 처치 100점 · 생존 1초당 10점 · 진화 단계당 500점<br>PC: WASD/방향키 이동, J 물기, 스페이스 특수 스킬</p>
             <p id="arcade-sdk-warning" hidden>공통 오락실 SDK가 없습니다. 연습 플레이만 가능하며 랭킹은 저장되지 않습니다.</p>
             <button class="btn-primary" id="btn-start-game">백악기 사냥 시작</button>
             <a class="btn-glass arcade-return" href="../index.html" style="margin-top:10px;">← 오락실로 돌아가기</a>
@@ -1317,6 +1317,7 @@
             floatingTexts = [];
             elapsedTime = 0;
             spawnAccumulator = 0;
+            nextEliteTime = 25; lastThreatKey = "0:0";
             camera.x = player.x; camera.y = player.y;
             screenShake = 0;
 
@@ -1379,32 +1380,86 @@
         ];
 
         let spawnAccumulator = 0;
+        let nextEliteTime = 25;
+        let lastThreatKey = '0:0';
 
-        function spawnEnemy(nearStart = false) {
-            const available = ENEMY_TYPES.filter(e => elapsedTime >= e.minTime);
-            const template = available[Math.floor(Math.random() * available.length)];
+        // 시간(15초 단위)과 진화 단계가 서로 독립적으로 전장을 강화한다.
+        // 개체 수와 이동 속도는 모바일 프레임 및 회피 가능성을 위해 상한을 둔다.
+        function difficulty() {
+            const wave = Math.floor(elapsedTime / 15);
+            const tier = player.tier;
+            const w = Math.min(wave, 40);
+            return {
+                wave, tier, level: 1 + wave + tier * 3,
+                hp: (1 + w * 0.18) * [1, 1.8, 3.1, 5.0][tier],
+                dmg: (1 + w * 0.12) * [1, 1.6, 2.5, 3.8][tier],
+                speed: 1 + Math.min(0.65, w * 0.045 + tier * 0.095),
+                maxEnemies: Math.min(72, 16 + wave * 3 + tier * 8),
+                interval: Math.max(0.22, 1.05 * Math.pow(0.87, w) * Math.pow(0.74, tier)),
+                fireInterval: Math.max(0.70, 2.35 / (1 + w * 0.12 + tier * 0.24)),
+                projectileSpeed: Math.min(560, 320 + w * 12 + tier * 35),
+                hurtCooldown: Math.max(0.24, 0.54 - w * 0.025 - tier * 0.045)
+            };
+        }
 
-            const spawnAngle = Math.random() * Math.PI * 2;
-            const dist = nearStart ? (340 + Math.random() * 400) : (560 + Math.random() * 320);
-            let ex = Math.max(60, Math.min(WORLD_SIZE - 60, player.x + Math.cos(spawnAngle) * dist));
-            let ey = Math.max(60, Math.min(WORLD_SIZE - 60, player.y + Math.sin(spawnAngle) * dist));
+        function scaleEnemy(enemy, d) {
+            const t = enemy.template;
+            const ratio = enemy.maxHp > 0 ? Math.max(0, enemy.hp / enemy.maxHp) : 1;
+            enemy.maxHp = Math.max(1, Math.round(t.hp * d.hp * (enemy.elite ? 2.15 : 1)));
+            enemy.hp = Math.max(1, Math.ceil(enemy.maxHp * ratio));
+            enemy.dmg = Math.max(1, Math.round(t.dmg * d.dmg * (enemy.elite ? 1.25 : 1)));
+            let speed = t.speed * d.speed * (enemy.elite ? 0.91 : 1);
+            // 랩터와 갈리미무스는 후반에 단순히 달아나는 전략을 압박한다.
+            if (t.anatomy === 'enemy_galli' || (t.anatomy === 'enemy_raptor' && t.ai === 'chase')) {
+                if (d.wave >= 2 || d.tier >= 1) speed = Math.max(speed, player.speed * Math.min(1.24, 0.86 + d.wave * 0.025 + d.tier * 0.075));
+            }
+            enemy.speed = Math.min(player.speed * 1.32, speed);
+            enemy.shootTimer = Math.min(enemy.shootTimer, d.fireInterval);
+        }
 
-            const scaleMult = 1 + (elapsedTime / 170) * 0.45;
-
-            enemies.push({
-                ...template,
-                x: ex,
-                y: ey,
-                hp: Math.round(template.hp * scaleMult),
-                maxHp: Math.round(template.hp * scaleMult),
-                dmg: Math.round(template.dmg * scaleMult),
+        function spawnEnemy(nearStart = false, elite = false) {
+            const d = difficulty();
+            const effectiveTime = elapsedTime + player.tier * 22;
+            const available = ENEMY_TYPES.filter(e => effectiveTime >= e.minTime);
+            // 후반에는 약한 적만 뽑히지 않도록 상위 종의 비중을 높인다.
+            const advanced = available.slice(Math.max(0, available.length - 3));
+            const pool = elite ? advanced : (Math.random() < Math.min(0.82, d.wave * 0.09 + d.tier * 0.18) ? advanced : available);
+            const template = pool[Math.floor(Math.random() * pool.length)];
+            // 월드 모서리에서도 플레이어 바로 옆에 생성되지 않게 후보를 검사한다.
+            let ex = player.x, ey = player.y, farthest = -1;
+            for (let attempt = 0; attempt < 18; attempt++) {
+                const a = Math.random() * Math.PI * 2;
+                const dist = nearStart ? 340 + Math.random() * 400 : 440 + Math.random() * 340;
+                const x = Math.max(60, Math.min(WORLD_SIZE - 60, player.x + Math.cos(a) * dist));
+                const y = Math.max(60, Math.min(WORLD_SIZE - 60, player.y + Math.sin(a) * dist));
+                const actual = Math.hypot(x - player.x, y - player.y);
+                if (actual > farthest) { ex = x; ey = y; farthest = actual; }
+                if (actual >= (nearStart ? 300 : 400)) break;
+            }
+            const e = {
+                ...template, template, elite,
+                name: elite ? '정예 ' + template.name : template.name,
+                x: ex, y: ey, hp: template.hp, maxHp: template.hp,
+                size: template.size * (elite ? 1.16 : 1),
                 angle: Math.random() * Math.PI * 2,
-                walkCycle: Math.random() * 10,
-                biteAnim: 0,
-                hurtTimer: 0,
-                stunTimer: 0,
-                shootTimer: 1.5 + Math.random() * 1.5
-            });
+                walkCycle: Math.random() * 10, biteAnim: 0, hurtTimer: 0, stunTimer: 0,
+                shootTimer: 0.7 + Math.random() * 1.5
+            };
+            scaleEnemy(e, d);
+            enemies.push(e);
+        }
+
+        function updateThreat(force = false) {
+            const d = difficulty();
+            const key = `${d.wave}:${d.tier}`;
+            if (key !== lastThreatKey || force) {
+                lastThreatKey = key;
+                // 이미 화면에 있는 적도 남은 체력 비율을 유지하면서 강해진다.
+                enemies.forEach(e => scaleEnemy(e, d));
+                addFloatingText(player.x, player.y - 65, `위험도 Lv.${d.level} 상승!`, '#ffd166');
+                if (force && enemies.length < d.maxEnemies + 2) spawnEnemy(false, true);
+            }
+            return d;
         }
 
         /**
@@ -1593,8 +1648,10 @@
             player.kills++;
 
             if (player.lifesteal > 0 && player.hp < player.maxHp) {
-                player.hp = Math.min(player.maxHp, player.hp + player.lifesteal);
-                addFloatingText(player.x, player.y - 25, `+${player.lifesteal} HP`, '#4ade80');
+                const recovery = Math.max(1, Math.round(player.lifesteal * Math.max(0.32, 0.76 - player.tier * 0.10 - Math.floor(elapsedTime / 30) * 0.035)));
+                const healed = Math.min(recovery, player.maxHp - player.hp);
+                player.hp += healed;
+                addFloatingText(player.x, player.y - 25, `+${Math.round(healed)} HP`, '#4ade80');
             }
 
             for (let i = 0; i < enemy.dnaValue; i++) {
@@ -1693,7 +1750,7 @@
             player.specId = spec.id;
             player.tier = spec.tier;
             player.maxHp = spec.stats.maxHp;
-            player.hp = Math.min(player.maxHp, Math.round(player.maxHp * Math.max(hpRatio, 0.8)));
+            player.hp = Math.min(player.maxHp, Math.round(player.maxHp * Math.min(1, Math.max(0.42, hpRatio + 0.18))));
             player.speed = spec.stats.speed;
             player.dmg = spec.stats.dmg;
             player.atkRate = spec.stats.atkRate;
@@ -1727,6 +1784,7 @@
 
             document.getElementById('evo-modal').classList.remove('active');
             gameState = 'PLAYING';
+            updateThreat(true);
             lastTime = performance.now();
             updateHUD();
         }
@@ -1778,6 +1836,7 @@
             if (gameState !== 'PLAYING') return;
 
             elapsedTime += dt;
+            const threat = updateThreat();
             if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
 
             const p = player;
@@ -1839,12 +1898,17 @@
             }
 
             // 적 스폰
-            const maxEnemies = Math.min(38, 12 + Math.floor(elapsedTime / 6));
-            spawnAccumulator += dt;
-            const spawnInterval = Math.max(0.45, 1.35 - elapsedTime * 0.008);
-            if (spawnAccumulator >= spawnInterval && enemies.length < maxEnemies) {
+            spawnAccumulator = Math.min(threat.interval, spawnAccumulator + dt);
+            if (spawnAccumulator >= threat.interval && enemies.length < threat.maxEnemies) {
                 spawnAccumulator = 0;
                 spawnEnemy(false);
+            }
+            if (elapsedTime >= nextEliteTime) {
+                nextEliteTime += 25;
+                if (enemies.length < threat.maxEnemies + 2) {
+                    spawnEnemy(false, true);
+                    addFloatingText(p.x, p.y - 52, '정예 포식자 출현!', '#fbbf24');
+                }
             }
 
             // 적 업데이트
@@ -1863,15 +1927,15 @@
                 const toPlayerAngle = Math.atan2(dy, dx);
                 e.angle = toPlayerAngle;
 
-                if (e.ai === 'ranged' && dist < 320 && dist > 150) {
+                if (e.ai === 'ranged' && dist < 360 && dist > 140) {
                     e.shootTimer -= dt;
                     if (e.shootTimer <= 0) {
-                        e.shootTimer = 2.4;
+                        e.shootTimer = threat.fireInterval;
                         e.biteAnim = 1.0;
                         projectiles.push({
                             x: e.x, y: e.y,
-                            vx: Math.cos(toPlayerAngle) * 320,
-                            vy: Math.sin(toPlayerAngle) * 320,
+                            vx: Math.cos(toPlayerAngle) * threat.projectileSpeed,
+                            vy: Math.sin(toPlayerAngle) * threat.projectileSpeed,
                             angle: toPlayerAngle,
                             dmg: e.dmg,
                             radius: 8,
@@ -1882,9 +1946,22 @@
                         });
                     }
                 } else {
-                    e.x += Math.cos(toPlayerAngle) * e.speed * dt;
-                    e.y += Math.sin(toPlayerAngle) * e.speed * dt;
-                    e.walkCycle += dt * 10;
+                    const retreat = e.ai === 'ranged' && dist <= 140 ? -0.55 : 1;
+                    // 밀집한 무리의 겹침을 줄여 양옆에서 접근하게 한다.
+                    let ax = Math.cos(toPlayerAngle) * retreat, ay = Math.sin(toPlayerAngle) * retreat;
+                    for (const other of enemies) {
+                        if (other === e) continue;
+                        const ox = e.x - other.x, oy = e.y - other.y;
+                        const r = (e.size + other.size) * 0.85, sq = ox * ox + oy * oy;
+                        if (sq > 0.01 && sq < r * r) {
+                            const len = Math.sqrt(sq), push = (1 - len / r) * 0.65;
+                            ax += ox / len * push; ay += oy / len * push;
+                        }
+                    }
+                    const norm = Math.max(1, Math.hypot(ax, ay));
+                    e.x = Math.max(e.size, Math.min(WORLD_SIZE-e.size, e.x + ax / norm * e.speed * dt));
+                    e.y = Math.max(e.size, Math.min(WORLD_SIZE-e.size, e.y + ay / norm * e.speed * dt));
+                    e.walkCycle += dt * e.speed * 0.047;
                 }
 
                 if (dist < p.size + e.size) {
@@ -1896,11 +1973,14 @@
                         const attackDir = Math.abs(normalizeAngle((toPlayerAngle + Math.PI) - p.angle));
                         if (p.frontShield && attackDir < Math.PI * 0.42) {
                             damageEnemy(e, p.dmg * 0.6, toPlayerAngle + Math.PI, 260);
-                            p.hurtTimer = 0.35;
-                            addFloatingText(p.x, p.y - 30, '방패 방어!', '#34d399');
+                            const chip = Math.max(1, Math.round(e.dmg * 0.28));
+                            p.hp -= chip;
+                            p.hurtTimer = threat.hurtCooldown;
+                            addFloatingText(p.x, p.y - 30, `방패 방어 -${chip}`, '#34d399');
+                            if (p.hp <= 0) { triggerGameOver(); return; }
                         } else {
                             p.hp -= e.dmg;
-                            p.hurtTimer = 0.55;
+                            p.hurtTimer = threat.hurtCooldown;
                             e.biteAnim = 1.0;
                             screenShake = 8;
                             addFloatingText(p.x, p.y - 25, `-${e.dmg}`, '#ff4d4d');
@@ -1925,7 +2005,7 @@
                     if (Math.hypot(proj.x - p.x, proj.y - p.y) < p.size + proj.radius) {
                         if (p.hurtTimer <= 0 && p.dashTimer <= 0) {
                             p.hp -= proj.dmg;
-                            p.hurtTimer = 0.45;
+                            p.hurtTimer = threat.hurtCooldown;
                             addFloatingText(p.x, p.y - 25, `-${proj.dmg}`, '#ff4d4d');
                             if (p.hp <= 0) { triggerGameOver(); return; }
                         }
@@ -2017,6 +2097,9 @@
                 if (ft.life <= 0) floatingTexts.splice(i, 1);
             }
 
+            if (dnaOrbs.length > 700) dnaOrbs.splice(0, dnaOrbs.length - 700);
+            if (effects.length > 500) effects.splice(0, effects.length - 500);
+            if (floatingTexts.length > 140) floatingTexts.splice(0, floatingTexts.length - 140);
             updateHUD();
         }
 
@@ -2117,6 +2200,13 @@
             // 4) 적 공룡 렌더링
             enemies.forEach(e => {
                 if (Math.abs(e.x - camera.x) > width / 2 + 100 || Math.abs(e.y - camera.y) > height / 2 + 100) return;
+                if (e.elite) {
+                    ctx.save();
+                    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.ellipse(e.x, e.y, e.size * 1.7, e.size * 1.25, 0, 0, Math.PI * 2); ctx.stroke();
+                    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText('정예', e.x, e.y - e.size - 25); ctx.restore();
+                }
                 drawDinosaur(ctx, e, elapsedTime);
 
                 if (e.stunTimer > 0) {
@@ -2126,7 +2216,7 @@
                     ctx.fillText('⚡STUN', e.x, e.y - e.size - 16);
                 }
 
-                if (e.hp < e.maxHp) {
+                if (e.hp < e.maxHp || e.elite) {
                     const barW = e.size * 1.8;
                     ctx.fillStyle = 'rgba(0,0,0,0.6)';
                     ctx.fillRect(e.x - barW / 2, e.y - e.size - 12, barW, 5);
@@ -2255,7 +2345,9 @@
             const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
             const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
             document.getElementById('hud-time').textContent = `${mins}:${secs}`;
-            document.getElementById('hud-wave').textContent = `Lv.${1 + Math.floor(elapsedTime / 20)}`;
+            const threat = difficulty();
+            document.getElementById('hud-wave').textContent = `Lv.${threat.level}`;
+            document.getElementById('hud-wave').style.color = threat.level >= 10 ? '#ff8383' : '#ffd166';
         }
 
         function calculateScore() {
