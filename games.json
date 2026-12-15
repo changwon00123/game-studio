@@ -1,16 +1,16 @@
 [
   {
-    "id": "balloon",
-    "title": "풍선 팡팡",
-    "description": "30초 동안 풍선을 터뜨려 최고 점수에 도전!",
+    "id": "balloon-v2",
+    "title": "풍선 팡팡 : 러시",
+    "description": "35초 속도전! 움직이는 풍선을 터뜨리고 콤보를 이어가세요. 폭탄은 피하세요.",
     "icon": "🎈",
     "path": "games/balloon.html",
     "order": 10
   },
   {
-    "id": "dodge",
-    "title": "우주 장애물 피하기",
-    "description": "우주선을 움직여 운석을 피하고 오래 살아남으세요!",
+    "id": "dodge-v2",
+    "title": "우주 방어전 : 네뷸라",
+    "description": "운석과 적 전투기를 피하고 레이저로 격파하세요. 시간이 갈수록 더 강력한 적이 등장합니다.",
     "icon": "🚀",
     "path": "games/dodge.html",
     "order": 20

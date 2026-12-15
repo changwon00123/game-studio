@@ -16,10 +16,18 @@
   async function request(action,data={}) { if(!configured)throw Error('공용 랭킹 연결 전입니다.'); const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),12000); try { const res=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,room,...data}),signal:controller.signal,credentials:'omit',redirect:'follow'}); if(!res.ok)throw Error('서버 응답 오류'); const j=await res.json(); if(!j.ok)throw Error(j.error||'기록 요청 실패'); return j; } finally {clearTimeout(timer);} }
   let flushPromise=null;
   async function flush() { if(!configured)return; if(flushPromise)return flushPromise; flushPromise=(async()=>{for(const [k,item] of Object.entries(get(pendingKey,{}))) { const p=profile(); if(item.id!==p?.id)continue; const sent={...item,name:p.name}; await request('submit',sent); const current=get(pendingKey,{}); if(current[k] && current[k].score<=item.score){delete current[k];put(pendingKey,current);} }})(); try{await flushPromise;}finally{flushPromise=null;} }
-  async function leaderboard(game) { const p=profile(); return request('rank',{game,id:p?.id||''}); }
+  async function leaderboard(game,offset=0) { const p=profile(); return request('rank',{game,id:p?.id||'',offset}); }
+  async function leaderboardAll(game) { const first=await leaderboard(game);const rows=[...first.rows];let next=first.nextOffset;while(Number.isSafeInteger(next)&&next>0&&next===rows.length&&next<(first.total??0)){const page=await leaderboard(game,next);if(!page.rows.length)break;rows.push(...page.rows);next=page.nextOffset;}return {...first,rows}; }
   const fmt = n => Number(n).toLocaleString('ko-KR');
   function el(tag,cls,txt) {const e=document.createElement(tag); if(cls)e.className=cls; if(txt!==undefined)e.textContent=txt; return e;}
-  function renderRanks(target,result) {target.replaceChildren(); if(!result.rows.length){target.append(el('p','muted','아직 기록이 없습니다. 첫 기록에 도전해 보세요!'));return;} const p=profile(); for(const r of result.rows){const row=el('div','rank-row'+(r.mine?' mine':''));row.append(el('span','place',r.rank===1?'🏆':String(r.rank)),el('span','rank-name',r.name+(r.mine?' (나)':'')),el('strong','rank-score',fmt(r.score)+'점'));target.append(row);} if(result.me&&!result.rows.some(r=>r.mine))target.append(el('p','mine-note',`내 순위 ${result.me.rank}위 · ${fmt(result.me.score)}점`));}
-  window.Arcade={configured,room,profile,setName,best,queue,flush,leaderboard,fmt,el,renderRanks,request};
+  function renderRanks(target,result) {
+    target.replaceChildren(); if(!result.rows.length){target.append(el('p','muted empty-ranks','아직 기록이 없습니다. 첫 기록에 도전해 보세요!'));return;}
+    const champion=result.local?null:result.rows.find(r=>r.rank===1);
+    if(champion){const tied=result.rows.filter(r=>r.rank===1).length;const hero=el('div','champion');const badge=el('div','champion-trophy','🏆');const info=el('div','champion-info');info.append(el('span','champion-label',tied>1?'공동 1위 · CHAMPION':'1위 · CHAMPION'),el('strong','champion-name',champion.name+(tied>1?` 외 ${tied-1}명`:'')));hero.append(badge,info,el('strong','champion-score',fmt(champion.score)+'점'));target.append(hero);}
+    const table=el('table','rank-table'),head=el('thead'),hr=el('tr');for(const t of ['순위','닉네임','점수']){const th=el('th','',t);th.scope='col';hr.append(th);}head.append(hr);table.append(head);const body=el('tbody');
+    for(const r of result.rows){const rank=r.rank;const row=el('tr',(rank>=1&&rank<=3?'top-rank rank-'+rank:'')+(r.mine?' mine':''));const pos=el('td','rank-position'),name=el('td','rank-name'),points=el('td','rank-score',fmt(r.score)+'점');pos.append(el('span','rank-badge',rank===null?'—':`${rank}위`));if(rank>=1&&rank<=3)pos.prepend(el('span','medal',['','🥇','🥈','🥉'][rank]));name.append(document.createTextNode(r.name));if(r.mine)name.append(el('span','you-tag','나'));row.append(pos,name,points);body.append(row);}table.append(body);target.append(table);
+    if(result.me&&!result.rows.some(r=>r.mine))target.append(el('p','mine-note',`내 순위 ${result.me.rank}위 · ${fmt(result.me.score)}점`));
+  }
+  window.Arcade={configured,room,profile,setName,best,queue,flush,leaderboard,leaderboardAll,fmt,el,renderRanks,request};
   window.addEventListener('online',()=>flush().catch(()=>{}));
 })();
