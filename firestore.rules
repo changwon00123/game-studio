@@ -8,6 +8,43 @@ service cloud.firestore {
   function resident(c){return signed() && exists(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid));}
   function validVoteTime(c){return 'voteStartedAt' in village(c) && village(c).voteStartedAt is timestamp && request.time < village(c).voteStartedAt + duration.value(60, 's');}
   function joining(c){return signed() && existsAfter(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid));}
+  function groupPrizes(){return ['effect_90','effect_91','effect_92','effect_93','effect_94','effect_95'];}
+  function validGroupPrize(prize){return prize in groupPrizes();}
+  function sameGroupPrizes(){return resource.data.owned.toSet().intersection(groupPrizes().toSet()) == request.resource.data.owned.toSet().intersection(groupPrizes().toSet());}
+  function groupOpen(c,round){let v=village(c);return v.phase=='play' && 'groupQuiz' in v && v.groupQuiz.id==round && v.groupQuiz.status=='open' && v.groupQuiz.startedAt is timestamp && request.time < v.groupQuiz.startedAt + duration.value(30, 's');}
+  function groupMember(c,id){return exists(/databases/$(database)/documents/villages/$(c)/rooms/$(id)) && get(/databases/$(database)/documents/villages/$(c)/rooms/$(id)).data.number<=village(c).groupQuiz.eligible;}
+  function groupPaying(c,round){let v=village(c);return v.phase=='play' && 'groupQuiz' in v && v.groupQuiz.id==round && v.groupQuiz.status=='paying' && v.groupQuiz.success==true && validGroupPrize(v.groupQuiz.prize) && v.groupQuiz.startedAt is timestamp && request.time>=v.groupQuiz.startedAt + duration.value(30, 's');}
+  function groupWalletPayment(c,id){
+   let q=village(c).groupQuiz;
+   let old=resource.data;
+   let next=request.resource.data;
+   let receipt=/databases/$(database)/documents/villages/$(c)/groupQuizzes/$(q.id)/claims/$(id);
+   return groupPaying(c,q.id) && groupMember(c,id) && !exists(receipt) && existsAfter(receipt)
+     && getAfter(receipt).data.prize==q.prize
+     && next.diff(old).affectedKeys().hasOnly(['coins','owned','updatedAt'])
+     && next.coins==old.coins+500 && next.owned.hasAll(old.owned)
+     && q.prize in next.owned
+     && next.owned.size()==old.owned.size()+(q.prize in old.owned ? 0 : 1)
+     && next.owned.toSet().difference(old.owned.toSet()).hasOnly([q.prize]);
+  }
+  // Refuse a client-supplied start time; the teacher uses serverTimestamp.
+  function groupTransition(){
+   let old=resource.data;
+   let next=request.resource.data;
+   return !next.diff(old).affectedKeys().hasAny(['groupQuiz'])
+     || ('groupQuiz' in next && next.phase=='play' && (
+       ((!('groupQuiz' in old) || old.groupQuiz.status=='result') && next.groupQuiz.status=='open'
+          && next.groupQuiz.startedAt==request.time && next.groupQuiz.eligible==old.nextNumber-1
+          && next.groupQuiz.eligible>=1 && validGroupPrize(next.groupQuiz.prize))
+       || ('groupQuiz' in old && old.groupQuiz.id==next.groupQuiz.id && old.groupQuiz.startedAt==next.groupQuiz.startedAt
+          && old.groupQuiz.eligible==next.groupQuiz.eligible && old.groupQuiz.prize==next.groupQuiz.prize
+          && old.groupQuiz.questionId==next.groupQuiz.questionId && old.groupQuiz.text==next.groupQuiz.text
+          && request.time>=old.groupQuiz.startedAt + duration.value(30, 's')
+          && ((old.groupQuiz.status=='open' && next.groupQuiz.status=='counting' && next.groupQuiz.diff(old.groupQuiz).affectedKeys().hasOnly(['status']))
+            || (old.groupQuiz.status=='counting' && ((next.groupQuiz.status=='paying' && next.groupQuiz.success==true) || (next.groupQuiz.status=='result' && next.groupQuiz.success==false)))
+            || (old.groupQuiz.status=='paying' && next.groupQuiz.status=='result' && next.groupQuiz.diff(old.groupQuiz).affectedKeys().hasOnly(['status']))))
+     ));
+  }
   function validRoom(){let d=request.resource.data;return d.keys().hasOnly(['uid','name','number','theme','skin','hat','wear','effect','furniture','title','intro','submitted','updatedAt']) && d.uid is string && d.name is string && d.name.size()>=1 && d.name.size()<=16 && d.number is int && d.number>=1 && d.number<=100 && d.theme is string && d.skin is string && d.hat is string && d.wear is string && d.effect is string && d.furniture is list && d.furniture.size()<=32 && d.title is string && d.title.size()<=30 && d.intro is string && d.intro.size()<=100 && d.submitted is bool && d.updatedAt is int;}
   function validWallet(){let d=request.resource.data;return d.keys().hasOnly(['coins','owned','solved','attempts','updatedAt']) && d.coins is int && d.coins>=0 && d.coins<=1000000 && d.owned is list && d.owned.size()<=500 && d.solved is list && d.solved.size()<=200 && d.attempts is int && d.attempts>=0 && d.updatedAt is int;}
   match /villages/{c} {
@@ -15,6 +52,8 @@ service cloud.firestore {
    allow list: if false;
    allow create: if signed() && request.auth.token.firebase.sign_in_provider == 'password' && request.resource.data.owner==request.auth.uid && request.resource.data.code==c && request.resource.data.phase=='play' && request.resource.data.nextNumber==1;
    allow update: if owner(c) && request.resource.data.owner==resource.data.owner && request.resource.data.code==c
+     && groupTransition()
+     && (!('groupQuiz' in resource.data) || !(resource.data.groupQuiz.status in ['open','counting','paying']) || request.resource.data.phase=='play')
      && (request.resource.data.phase != 'vote' || (resource.data.phase in ['play','exhibit'] && request.resource.data.voteStartedAt == request.time) || (resource.data.phase == 'vote' && request.resource.data.voteStartedAt == resource.data.voteStartedAt))
      && (resource.data.phase != 'vote' || request.resource.data.phase == 'vote' || (request.resource.data.phase == 'closed' && !validVoteTime(c)))
      || (signed() && resource.data.phase=='play' && !resident(c) && joining(c) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nextNumber']) && request.resource.data.nextNumber==resource.data.nextNumber+1 && getAfter(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid)).data.number==resource.data.nextNumber);
@@ -22,17 +61,36 @@ service cloud.firestore {
    match /rooms/{id} {
     allow get: if mine(id) || owner(c);
     allow list: if owner(c);
-    allow create: if mine(id) && village(c).phase=='play' && validRoom() && request.resource.data.uid==id && request.resource.data.number==village(c).nextNumber && !request.resource.data.submitted && getAfter(/databases/$(database)/documents/villages/$(c)).data.nextNumber==village(c).nextNumber+1;
-    allow update: if mine(id) && validRoom() && !resource.data.submitted && request.resource.data.uid==id && request.resource.data.name==resource.data.name && request.resource.data.number==resource.data.number && ((village(c).phase=='play' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','skin','hat','wear','effect','furniture','updatedAt'])) || (village(c).phase=='exhibit' && request.resource.data.submitted && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','intro','submitted','updatedAt'])));
+    allow create: if mine(id) && village(c).phase=='play' && validRoom() && request.resource.data.uid==id && request.resource.data.number==village(c).nextNumber && !request.resource.data.submitted && !validGroupPrize(request.resource.data.effect) && getAfter(/databases/$(database)/documents/villages/$(c)).data.nextNumber==village(c).nextNumber+1;
+    allow update: if mine(id) && validRoom() && !resource.data.submitted && request.resource.data.uid==id && request.resource.data.name==resource.data.name && request.resource.data.number==resource.data.number && (!validGroupPrize(request.resource.data.effect) || request.resource.data.effect in get(/databases/$(database)/documents/villages/$(c)/wallets/$(id)).data.owned) && ((village(c).phase=='play' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','skin','hat','wear','effect','furniture','updatedAt'])) || (village(c).phase=='exhibit' && request.resource.data.submitted && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','intro','submitted','updatedAt'])));
     allow delete: if false;
    }
    match /wallets/{id} {
     allow get: if mine(id) || owner(c);
     allow list: if owner(c);
-    allow create: if mine(id) && joining(c) && village(c).phase=='play' && validWallet() && request.resource.data.coins==350 && request.resource.data.solved.size()==0 && request.resource.data.attempts==0;
+    allow create: if mine(id) && joining(c) && village(c).phase=='play' && validWallet() && request.resource.data.coins==350 && request.resource.data.solved.size()==0 && request.resource.data.attempts==0 && !request.resource.data.owned.hasAny(groupPrizes());
     // Classroom prototype: ownership and bounds are enforced, but quiz/shop arithmetic is client-side.
-    allow update: if validWallet() && ((mine(id) && resident(c) && village(c).phase=='play') || (owner(c) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins','updatedAt'])));
+    allow update: if validWallet() && ((mine(id) && resident(c) && village(c).phase=='play' && sameGroupPrizes()) || (owner(c) && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins','updatedAt']) || groupWalletPayment(c,id))));
     allow delete: if false;
+   }
+   match /groupQuizzes/{round} {
+    allow read,write: if false;
+    match /ballots/{id} {
+     allow get: if mine(id) || owner(c);
+     allow list: if owner(c);
+     allow create,update: if mine(id) && groupOpen(c,round) && groupMember(c,id)
+       && request.resource.data.keys().hasOnly(['choice']) && request.resource.data.choice in ['O','X'];
+     allow delete: if false;
+    }
+    match /claims/{id} {
+     allow get: if owner(c) || mine(id);
+     allow list: if owner(c);
+     allow create: if owner(c) && groupPaying(c,round) && groupMember(c,id)
+       && request.resource.data.keys().hasOnly(['prize']) && request.resource.data.prize==village(c).groupQuiz.prize
+       && getAfter(/databases/$(database)/documents/villages/$(c)/wallets/$(id)).data.coins==get(/databases/$(database)/documents/villages/$(c)/wallets/$(id)).data.coins+500
+       && request.resource.data.prize in getAfter(/databases/$(database)/documents/villages/$(c)/wallets/$(id)).data.owned;
+     allow update,delete: if false;
+    }
    }
    match /gallery/{id} {
     allow read: if owner(c) || (resident(c) && village(c).phase in ['vote','closed','results']);

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {initialRoom,initialWallet} from '../js/core/model.js';
-import {setItemActive,itemIsActive,selectRound,finishRound} from '../js/core/gameplay.js?v=2.2';
-import {ROUND_QUESTIONS,ROUND_LEVELS} from '../data/gameplay.js?v=2.2';
+import {setItemActive,itemIsActive,selectRound,finishRound} from '../js/core/gameplay.js?v=2.3';
+import {ROUND_QUESTIONS,ROUND_LEVELS} from '../data/gameplay.js?v=2.3';
 import {BY_ID} from '../data/items.js';
 test('inventory check and uncheck furniture and pet without losing ownership or spending points',()=>{
  const wallet=initialWallet();wallet.owned.push('pet_0');const snapshot=JSON.stringify(wallet);let r=initialRoom('u','u',1);

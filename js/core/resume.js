@@ -1,4 +1,4 @@
-import {cleanCode} from './model.js';
+import {cleanCode} from './model.js?v=2.3';
 const LAST_KEY='malang-last-village';
 export function lastVillage(storage){
  try{return cleanCode((storage??globalThis.localStorage).getItem(LAST_KEY)||'')}catch{return ''}

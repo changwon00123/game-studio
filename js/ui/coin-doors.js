@@ -1,6 +1,6 @@
-import {ROUND_LEVELS,NEWS_SOURCES} from '../../data/gameplay.js?v=2.2';
-import {roundStatus,selectRound} from '../core/gameplay.js?v=2.2';
-import {el,button,error,confetti} from './common.js';
+import {ROUND_LEVELS,NEWS_SOURCES} from '../../data/gameplay.js?v=2.3';
+import {roundStatus,selectRound} from '../core/gameplay.js?v=2.3';
+import {el,button,error,confetti} from './common.js?v=2.3';
 import {evidence,shuffledIndices} from './missions.js';
 const questionOrder=q=>q.type==='ox'?[0,1]:shuffledIndices(q.choices.length);
 export function makeCoinDoors({getWallet,finish,onChange,onRoom}){

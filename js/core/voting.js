@@ -1,4 +1,4 @@
-import {assert,tally} from './model.js';
+import {assert,tally} from './model.js?v=2.3';
 export const VOTE_DURATION=60_000;
 export const MAX_VOTES=3;
 export const voteTargets=vote=>Array.isArray(vote?.targets)?vote.targets:Number.isInteger(vote?.target)?[vote.target]:[];
