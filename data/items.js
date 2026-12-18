@@ -1,5 +1,5 @@
-import {GROUP_EFFECTS} from './group-quiz.js';
-import {EXTRA_ITEMS,EXTRA_THEMES} from './items-extra.js';
+import {GROUP_EFFECTS} from './group-quiz.js?v=2.3.1';
+import {EXTRA_ITEMS,EXTRA_THEMES} from './items-extra.js?v=2.3.1';
 // Add items here. `art` chooses a pixel sprite in js/render/items.js; `color` is a palette index.
 const group=(category,art,names,prices,colors=[])=>names.map((name,i)=>({id:`${art}_${i}`,name,category,art,color:colors[i]??i,price:prices[i]??prices[0]}));
 export const CATEGORIES={furniture:'가구',tech:'전자·게임',nature:'자연·펫',fantasy:'판타지',theme:'벽·바닥',skin:'슬라임',hat:'머리 장식',wear:'꾸미기',effect:'오라'};

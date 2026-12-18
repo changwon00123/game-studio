@@ -1,6 +1,6 @@
-import {createTouchEffects} from './card-touch.js?v=2.3';
-import {el,itemPreview} from './common.js?v=2.3';
-import {animateCatalog} from './catalog.js?v=2.3';
+import {createTouchEffects} from './card-touch.js?v=2.3.1';
+import {el,itemPreview} from './common.js?v=2.3.1';
+import {animateCatalog} from './catalog.js?v=2.3.1';
 
 // Visual ceremony only: draw() has already committed the prize and the price.
 export const REVEAL_TIMING=Object.freeze({common:4600,rare:5200,epic:5800});

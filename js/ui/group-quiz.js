@@ -1,7 +1,7 @@
-import {GROUP_QUESTIONS,GROUP_EFFECTS,GROUP_REWARD} from '../../data/group-quiz.js';
-import {groupBusy,groupRemaining,groupEligible,groupCounts,groupEffect} from '../core/group-quiz.js?v=2.3';
-import {itemArt} from '../render/items.js?v=2.3';
-import {el,button,itemPreview,error} from './common.js?v=2.3';
+import {GROUP_QUESTIONS,GROUP_EFFECTS,GROUP_REWARD} from '../../data/group-quiz.js?v=2.3.1';
+import {groupBusy,groupRemaining,groupEligible,groupCounts,groupEffect} from '../core/group-quiz.js?v=2.3.1';
+import {itemArt} from '../render/items.js?v=2.3.1';
+import {el,button,itemPreview,error} from './common.js?v=2.3.1';
 
 export function makeGroupQuizUI({teacher=false,backend,getCode,getMeta,getRoom=()=>null,getUid=()=>null,onEquip=async()=>{}}){
  let overlay=null,picker=null,rootId='',roundId='',stopWatch=()=>{},myChoice='',choiceLoaded=false,votes=[],pending=false,closing=false,nextAttempt=0,signature='',dismissed='',refs={},frame=0;

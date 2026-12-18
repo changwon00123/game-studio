@@ -1,6 +1,6 @@
-import {CARD_TIERS,CARD_POOLS,ROUND_LEVELS,ROUND_QUESTIONS,NEWS_ORDER} from '../../data/gameplay.js?v=2.3';
-import {BY_ID,isFurniture} from '../../data/items.js?v=2.3';
-import {assert,editRoom} from './model.js?v=2.3';
+import {CARD_TIERS,CARD_POOLS,ROUND_LEVELS,ROUND_QUESTIONS,NEWS_ORDER} from '../../data/gameplay.js?v=2.3.1';
+import {BY_ID,isFurniture} from '../../data/items.js?v=2.3.1';
+import {assert,editRoom} from './model.js?v=2.3.1';
 export const availableCards=(wallet,type,tier)=>(CARD_POOLS[type]?.[tier]||[]).filter(i=>!wallet.owned.includes(i.id));
 export function freeSpot(room,id){if(room.furniture.length>=32)return null;const rug=BY_ID[id]?.art==='rug';const used=room.furniture.filter(f=>(BY_ID[f.id]?.art==='rug')===rug);let best=null,bestScore=-Infinity;for(const y of [2,1,3,0,4])for(const x of [3,4,2,5,1,6,0,7]){if(used.some(f=>f.x===x&&f.y===y))continue;const score=used.length?Math.min(...used.map(f=>Math.hypot((x-f.x)*1.4,y-f.y))):0;if(score>bestScore){best={x,y};bestScore=score}}return best}
 export function applyItem(room,wallet,id,key){const item=BY_ID[id];assert(item&&wallet.owned.includes(id),'보유하지 않은 아이템이에요.');if(!isFurniture(id))return editRoom(room,wallet,{type:'equip',id,category:item.category});if(room.furniture.some(f=>f.id===id))return room;let spot=freeSpot(room,id);assert(spot,'방이 가득 찼어요. 물건을 먼저 회수해 주세요.');return editRoom(room,wallet,{type:'place',id,key,...spot})}

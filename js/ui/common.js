@@ -1,4 +1,4 @@
-import {BY_ID} from '../../data/items.js?v=2.3';import {itemArt} from '../render/items.js?v=2.3';
+import {BY_ID} from '../../data/items.js?v=2.3.1';import {itemArt} from '../render/items.js?v=2.3.1';
 export const $=(s,root=document)=>root.querySelector(s);
 export const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x};
 export const button=(text,fn,cls='')=>{let b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b};

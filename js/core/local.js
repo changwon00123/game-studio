@@ -1,8 +1,8 @@
-import {createGroupQuiz,requireGroupVote,groupBusy,groupRemaining,decideGroupQuiz,groupEligible,rewardGroup} from './group-quiz.js?v=2.3';
-import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets} from './voting.js?v=2.3';
-import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.3';
+import {createGroupQuiz,requireGroupVote,groupBusy,groupRemaining,decideGroupQuiz,groupEligible,rewardGroup} from './group-quiz.js?v=2.3.1';
+import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets} from './voting.js?v=2.3.1';
+import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.3.1';
 // Demonstration only. Same browser / same origin; student identity persists across tabs.
-import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js?v=2.3';
+import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js?v=2.3.1';
 const key='malang-v1-demo';let listeners=new Set();
 const read=()=>JSON.parse(localStorage.getItem(key)||'{}');
 const write=data=>{localStorage.setItem(key,JSON.stringify(data));for(const fn of listeners)fn()};

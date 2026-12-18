@@ -1,5 +1,5 @@
-import {assert} from './model.js?v=2.3';
-import {GROUP_QUESTIONS,GROUP_EFFECTS,GROUP_REWARD} from '../../data/group-quiz.js';
+import {assert} from './model.js?v=2.3.1';
+import {GROUP_QUESTIONS,GROUP_EFFECTS,GROUP_REWARD} from '../../data/group-quiz.js?v=2.3.1';
 export const GROUP_DURATION=30000;
 export const groupQuestion=id=>GROUP_QUESTIONS.find(q=>q.id===id);
 export const groupEffect=id=>GROUP_EFFECTS.find(i=>i.id===id);

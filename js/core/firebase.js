@@ -1,8 +1,8 @@
-import {createGroupQuiz,requireGroupVote,groupBusy,groupRemaining,decideGroupQuiz,groupEligible,rewardGroup} from './group-quiz.js?v=2.3';
-import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets,MAX_VOTES} from './voting.js?v=2.3';
-import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.3';
-import {firebaseConfig} from '../config.js';
-import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js?v=2.3';
+import {createGroupQuiz,requireGroupVote,groupBusy,groupRemaining,decideGroupQuiz,groupEligible,rewardGroup} from './group-quiz.js?v=2.3.1';
+import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets,MAX_VOTES} from './voting.js?v=2.3.1';
+import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.3.1';
+import {firebaseConfig} from '../config.js?v=2.3.1';
+import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js?v=2.3.1';
 const CDN='https://www.gstatic.com/firebasejs/12.11.0/';
 const [{initializeApp},a,f]=await Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-auth.js'),import(CDN+'firebase-firestore.js')]);
 const teacher=new URL(import.meta.url).searchParams.get('role')==='teacher';

@@ -1,7 +1,7 @@
-import {EXTRA_ARTS,extraArt} from './items-extra.js';
-import {rect as R,poly as P,box,star,ellipse,shades} from './pixels.js';
-import {slime} from './slime.js?v=2.3';
-import {THEMES} from '../../data/items.js?v=2.3';
+import {EXTRA_ARTS,extraArt} from './items-extra.js?v=2.3.1';
+import {rect as R,poly as P,box,star,ellipse,shades} from './pixels.js?v=2.3.1';
+import {slime} from './slime.js?v=2.3.1';
+import {THEMES} from '../../data/items.js?v=2.3.1';
 const dark='#584954',wood='#a97d64',light='#ebc7a1';
 export function itemArt(g,item,x,y,t=0,flip=false,scale=1){if(!item)return;const [a,b,c]=shades[item.color%shades.length],v=item.color;g.save();g.translate(Math.round(x),Math.round(y));g.scale(flip?-scale:scale,scale);g.imageSmoothingEnabled=false;let sway=Math.round(Math.sin(t/650));const spark=(x,y)=>star(g,x,y,'#fff2b4',Math.round((Math.sin(t/300)+2)));const shadow=(w=24)=>ellipse(g,0,-1,w,4,'#594c5b35');if(['skin','hat','wear','effect'].includes(item.category)){slime(g,0,0,t,{skin:item.category==='skin'?item.id:'skin_0',[item.category]:item.id});g.restore();return}if(item.art==='theme'){let p=THEMES[v];R(g,-24,-45,48,25,p[0]);R(g,-24,-20,48,20,p[3]);R(g,-24,-22,48,3,p[5]);for(let j=0;j<4;j++)R(g,-24,-18+j*5,48,1,p[4]);R(g,-18,-39,16,14,p[5]);R(g,-16,-37,12,10,p[6]);g.restore();return}if(EXTRA_ARTS.has(item.art)){extraArt(g,item,t,a,b,c);g.restore();return}switch(item.art){
 case 'bed':shadow(30);box(g,-30,-28,53,24,9,wood,dark,light);R(g,-30,-44,6,39,'#956f62');R(g,-28,-43,2,34,light);P(g,[[-24,-28],[-15,-34],[31,-34],[22,-28]],'#fff1de');R(g,-24,-28,46,17,'#f4e3d0');R(g,-5,-28,28,18,a);R(g,-5,-12,28,2,b);R(g,-21,-26,14,11,'#fff8e5');R(g,-20,-25,11,2,'#e8d7cb');R(g,-27,-4,4,4,dark);R(g,19,-4,4,4,dark);if(v>1)spark(12,-22);break;

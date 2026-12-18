@@ -1,6 +1,6 @@
-import {BY_ID,THEMES} from '../../data/items.js?v=2.3';
-import {rect as R,poly as P,star,ellipse} from './pixels.js';
-import {itemArt} from './items.js?v=2.3';import {slime} from './slime.js?v=2.3';
+import {BY_ID,THEMES} from '../../data/items.js?v=2.3.1';
+import {rect as R,poly as P,star,ellipse} from './pixels.js?v=2.3.1';
+import {itemArt} from './items.js?v=2.3.1';import {slime} from './slime.js?v=2.3.1';
 export const WIDTH=320,HEIGHT=240;
 export const tile=(x,y)=>({x:39+x*34,y:116+y*24});
 export const toTile=(x,y)=>({x:Math.max(0,Math.min(7,Math.round((x-39)/34))),y:Math.max(0,Math.min(4,Math.round((y-116)/24)))});

@@ -1,5 +1,5 @@
 // Exclusive layered pixel auras; each animation is computed locally, no network writes.
-import {rect as R,poly as P,star,ellipse} from './pixels.js';
+import {rect as R,poly as P,star,ellipse} from './pixels.js?v=2.3.1';
 const rainbow=['#ff8bac','#ffc77e','#fff0a0','#a6f7b2','#81dcff','#b5a9ff'];
 const pixelLine=(g,x,y,xx,yy,color,size=2)=>{let steps=Math.max(1,Math.ceil(Math.max(Math.abs(xx-x),Math.abs(yy-y))));for(let i=0;i<=steps;i++){let p=i/steps;R(g,x+(xx-x)*p,y+(yy-y)*p,size,size,color)}};
 export function groupAura(g,n,top,t,front){

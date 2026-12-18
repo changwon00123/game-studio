@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ROUND_QUESTIONS,ROUND_LEVELS,NEWS_SOURCES} from '../data/gameplay.js?v=2.3';
-import {NEWS_QUESTIONS} from '../data/news-questions.js?v=2.3';
+import {ROUND_QUESTIONS,ROUND_LEVELS,NEWS_SOURCES} from '../data/gameplay.js?v=2.3.1';
+import {NEWS_QUESTIONS} from '../data/news-questions.js?v=2.3.1';
 import {QUESTIONS} from '../data/questions.js';
-import {ROUND_EXTRA} from '../data/round-questions-extra.js?v=2.3';
-import {CHALLENGE_QUESTIONS} from '../data/challenge-questions.js?v=2.3';
+import {ROUND_EXTRA} from '../data/round-questions-extra.js?v=2.3.1';
+import {CHALLENGE_QUESTIONS} from '../data/challenge-questions.js?v=2.3.1';
 import {initialWallet} from '../js/core/model.js';
-import {selectRound,roundStatus,finishRound} from '../js/core/gameplay.js?v=2.3';
-import {makeCoinDoors} from '../js/ui/coin-doors.js?v=2.3';
+import {selectRound,roundStatus,finishRound} from '../js/core/gameplay.js?v=2.3.1';
+import {makeCoinDoors} from '../js/ui/coin-doors.js?v=2.3.1';
 const correct=qs=>qs.map(q=>({id:q.id,choice:q.answer}));
 test('all 162 legacy IDs retained and 27 source-linked news questions',()=>{
  const old=[...QUESTIONS.filter(q=>['easy','normal'].includes(q.level)),...ROUND_EXTRA,...CHALLENGE_QUESTIONS];

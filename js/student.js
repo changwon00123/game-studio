@@ -1,9 +1,9 @@
-import {makeGroupQuizUI} from './ui/group-quiz.js?v=2.3';
-import {itemIsActive} from './core/gameplay.js?v=2.3';
-import {voteRemaining,voteTargets,voteLimit,rankedResults,rankLabel} from './core/voting.js?v=2.3';
-import {makeCards} from './ui/play-cards.js?v=2.3';import {makeCoinDoors} from './ui/coin-doors.js?v=2.3';import {CARD_TYPES,cardType} from '../data/gameplay.js?v=2.3';import {animateCatalog} from './ui/catalog.js?v=2.3';
-import {backend,IS_DEMO} from './core/backend.js?v=2.3';import {cleanCode,initialRoom} from './core/model.js?v=2.3';import {ITEMS,BY_ID} from '../data/items.js?v=2.3';import {runRoom,thumbnail,tile,toTile} from './render/room.js?v=2.3';import {$,el,button,toast,error,busy,escape,itemPreview,confetti,formatTime} from './ui/common.js?v=2.3';
-import {lastVillage,rememberVillage,findResident,entryVillage} from './core/resume.js?v=2.3';
+import {makeGroupQuizUI} from './ui/group-quiz.js?v=2.3.1';
+import {itemIsActive} from './core/gameplay.js?v=2.3.1';
+import {voteRemaining,voteTargets,voteLimit,rankedResults,rankLabel} from './core/voting.js?v=2.3.1';
+import {makeCards} from './ui/play-cards.js?v=2.3.1';import {makeCoinDoors} from './ui/coin-doors.js?v=2.3.1';import {CARD_TYPES,cardType} from '../data/gameplay.js?v=2.3.1';import {animateCatalog} from './ui/catalog.js?v=2.3.1';
+import {backend,IS_DEMO} from './core/backend.js?v=2.3.1';import {cleanCode,initialRoom} from './core/model.js?v=2.3.1';import {ITEMS,BY_ID} from '../data/items.js?v=2.3.1';import {runRoom,thumbnail,tile,toTile} from './render/room.js?v=2.3.1';import {$,el,button,toast,error,busy,escape,itemPreview,confetti,formatTime} from './ui/common.js?v=2.3.1';
+import {lastVillage,rememberVillage,findResident,entryVillage} from './core/resume.js?v=2.3.1';
 const app=$('#app'),query=new URLSearchParams(location.search);let code=entryVillage(query),uid,meta,room,wallet,gallery=[],myVote=null,nav='room',selected='',placing='',target=null,drag=null,stopRoom=()=>{},unsubs=[],pos={x:160,y:190},destination={...pos},last=0,prevPhase='',lastMessage=-1, galleryLoaded=false,shuffled=[],voteChoices=[],votePending=false,voteLoaded=false;
 let stopCatalog=()=>{},bagPage=1,bagType='furniture',bagPending=false;const syncError=e=>error(e);function clean(){stopRoom();stopRoom=()=>{};stopCatalog();stopCatalog=()=>{}}function setNav(n){if(cards.busy||doors.pending||bagPending)return;if(n!==nav){cards.reset();doors.reset();bagPage=1}nav=n;selected='';placing='';target=null;render()}
 const groupUI=makeGroupQuizUI({backend,getCode:()=>code,getMeta:()=>meta,getRoom:()=>room,getUid:()=>uid,onEquip:async id=>{room=await backend.setItemActive(code,id,true);nav='room';render()}});

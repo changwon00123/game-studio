@@ -1,6 +1,6 @@
-import {groupAura} from './group-effects.js?v=2.3';
-import {EXTRA_COLORS,bodyColor,extraBody,extraHat,extraWear,extraEffect} from './slime-extra.js';
-import {rect as R,poly as P,star,ellipse} from './pixels.js';
+import {groupAura} from './group-effects.js?v=2.3.1';
+import {EXTRA_COLORS,bodyColor,extraBody,extraHat,extraWear,extraEffect} from './slime-extra.js?v=2.3.1';
+import {rect as R,poly as P,star,ellipse} from './pixels.js?v=2.3.1';
 const colors=[['#286d65','#55bda0','#98e6bc','#d5ffe0'],['#9a405d','#ec7798','#ffb3bc','#ffe3db'],['#3c64a4','#70a8ee','#a8d7ff','#e0f4ff'],['#ad7837','#ebbd61','#ffe198','#fff5cc'],['#69509b','#a98bd8','#d3b5ff','#f5deff'],['#a65b55','#e9a17d','#ffc4a5','#fff2cf'],['#30365e','#5969a0','#8c9bd7','#e1e4ff'],['#65558e','#9fc8ba','#f5c1dd','#fff5ca'],['#6f8f9d','#a5cbd3','#d8efed','#fff'],['#986b56','#cba48c','#f5dfbc','#fff5dc'],['#91779a','#bda3ca','#f1d7f0','#fff5ff'],['#46566c','#718d9d','#b6d9dc','#e8f9ff'],...EXTRA_COLORS];
 const body=['.........OOOOOO.........','......OOOHHHHHHOOO......','....OOHHHHHHHHHHHHOO....','...OHHHHHHHHHHHHHHHHO...','..OHHLLLHHHHHHHHHHHHHO..','.OHHLLLLHHHHHHHHHHHHHHO.','.OHHHLLHHHHHHHHHHHHHHHO.','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','OHHHHHHHHHHHHHHHHHHHHHHO','.OHHHHHHHHHHHHHHHHHHHHO.','.OMMMMMMMMMMMMMMMMMMMMO.','..OMMMMMMMMMMMMMMMMMMO..','...OOOOOOOOOOOOOOOOOO...'];
 const num=id=>Number(id?.split('_')[1]??-1);

@@ -1,55 +1,37 @@
-# 우리들의 오락실 · MAKE & PLAY
+# 말랑마을 v2.3.1 — 전체 설치/복구판
 
-학생들과 AI로 HTML 게임을 만들고 `games/`에 추가하면 자동으로 목록에 표시되는 모바일 오락실입니다. 회원가입 없이 별명과 무작위 사용자 ID를 현재 브라우저에 보관합니다. 게임 종료 시 개인 최고 기록을 저장하고, 서버 연결 후에는 게임별 공용 랭킹에 자동 반영합니다.
+이 압축파일에는 기존 업데이트 파일과 다르게 **작동에 필요한 전체 파일**이 포함되어 있습니다. game-studio 저장소에서 없어진 14개 필수 파일을 포함해, 기존 기능과 단체 퀴즈를 모두 복원합니다.
 
-## 1. GitHub Pages 배포 (최초 1회)
+## GitHub Pages 적용
+1. 압축을 해제합니다.
+2. https://github.com/changwon00123/game-studio 의 main 브랜치 루트에서 Add file → Upload files를 선택합니다.
+3. 압축을 푼 폴더 **안의 내용물 전체**를 업로드합니다. index.html, admin.html, css/, js/, data/가 저장소 최상위에 위치하도록 합니다. ZIP 파일 자체나 ZIP의 바깥 폴더를 올리지 않습니다.
+4. 기존 같은 경로의 파일은 덮어쓰되, 저장소에 존재하는 별도 게임 및 다른 폴더는 삭제하지 마세요. js/config.js 등 숨김 여부와 관련 없이 필수 파일을 모두 포함합니다.
+5. GitHub Actions에서 배포가 성공하면 아래 새 주소를 열어 주세요.
+   - 강사: https://changwon00123.github.io/game-studio/admin.html?v=2.3.1
+   - 학생: https://changwon00123.github.io/game-studio/index.html?v=2.3.1
+6. 기존 수업 탭은 Ctrl+F5 등으로 강력 새로고침합니다.
 
-**기존 game-studio 업데이트:** `games.json`에 검은 닭발을 추가했고, `.github/workflows/deploy.yml`을 포함했습니다. 웹 업로드 후 `.github` 파일이 실제로 존재하는지 확인하고 Source를 GitHub Actions로 지정하세요. 기존 랭킹 주소와 게임 ID를 유지합니다.
-1. GitHub에서 공개(Public) 저장소를 새로 만듭니다. 예: `our-arcade`. 기본 브랜치는 `main`으로 사용합니다.
-2. ZIP을 풀고 **압축 내부 파일 전체**를 기존 `game-studio` 저장소 루트에 덮어씁니다. 기존에 추가한 다른 게임은 삭제하지 마세요. `index.html`이 루트에 있어야 합니다. 숨김 폴더 `.github/workflows/deploy.yml`도 필수입니다. 웹 업로드가 숨김 파일을 누락하면 해당 경로를 직접 만들고 제공된 YAML 내용을 붙여넣거나 GitHub Desktop/명령줄 git을 사용하세요.
-3. Settings > Pages > Build and deployment > Source를 **GitHub Actions**로 선택합니다.
-4. Actions 탭의 `Build and deploy arcade`에서 Run workflow를 실행합니다. 완료 후 Pages 화면에서 주소를 확인합니다. 이후 main 브랜치에 게임을 올리면 자동으로 목록을 생성하고 재배포합니다. 학생은 같은 주소를 사용하며 새 게임이 반영되면 새로고침합니다.
-5. 배포가 끝날 때까지 시간이 걸릴 수 있습니다. 포함된 게임 3개로 개인 기록을 확인할 수 있습니다.
+## Firebase
+기존 Firebase 웹 앱 설정(city-7b713)을 js/config.js에 복원했고 IS_DEMO=false입니다. 기존 Firebase 데이터베이스를 그대로 사용합니다. 새로운 프로젝트 생성이나 기존 데이터 삭제는 필요하지 않습니다. Firebase 콘솔의 Firestore 규칙에 v2.3의 firestore.rules 전체 내용을 게시하지 않았다면 백업 후 게시하세요. 이미 이 버전의 규칙을 게시했다면 이번 복구에서는 다시 게시할 필요 없습니다. GitHub에 firestore.rules를 올리는 것 자체는 규칙 게시가 아닙니다.
 
-## 2. 전체 학생 랭킹 연결 (최초 1회)
-Firebase 대신 Google Sheets와 Google Apps Script를 사용합니다. 공용 랭킹에는 공유 저장소가 꼭 필요합니다. 이번 통합본은 기존 웹 앱 주소와 class-01 설정을 유지합니다. 기존 스프레드시트를 사용한다면 아래 최초 연결 절차를 반복하지 마세요.
-1. 새 Google 스프레드시트를 만들고 `확장 프로그램 > Apps Script`를 엽니다.
-2. 기존 `Code.gs` 내용을 지우고 이 프로젝트 `backend/Code.gs` 전체를 붙여넣어 저장합니다.
-3. 함수 선택에서 `setup`을 선택해 실행하고 권한을 승인합니다. 시트에 `ArcadeScores` 탭이 생성됩니다. 시트 자체를 공개할 필요는 없습니다.
-4. `배포 > 새 배포 > 웹 앱`을 선택합니다. 실행 계정은 **나**, 액세스 권한은 **모든 사용자(Anyone)** 로 설정합니다. 조직 계정 정책상 익명 접근 옵션이 없으면 개인 계정이나 관리자가 허용한 계정이 필요합니다.
-5. 배포 후 `https://script.google.com/macros/s/.../exec` 형태 URL을 복사합니다. `/dev` 주소가 아닙니다.
-6. GitHub에서 `core/config.js`의 `endpoint: ""`에 URL을 넣고 커밋합니다. `room`은 수업별 구분자(영문 소문자/숫자/하이픈)이며 동일 수업 기간에는 유지하세요.
-7. Pages 배포 완료 뒤 시크릿 창/다른 스마트폰에서 각각 별명 설정 → 샘플 게임 종료 → 랭킹에 두 학생의 최고 점수가 있는지 확인합니다. Apps Script의 실행 기록과 시트도 확인하세요. 연결 실패 시 배포 URL, 익명 접근 권한, 브라우저 콘솔의 네트워크 오류를 확인합니다.
+## 복구 파일 14개
+- css/card-reveal.css
+- css/style.css
+- data/items-extra.js
+- data/questions-extra.js
+- data/questions.js
+- js/config.js
+- js/render/items-extra.js
+- js/render/pixels.js
+- js/render/slime-extra.js
+- js/render/village.js
+- js/ui/card-touch.js
+- js/ui/missions.js
+- js/vendor/LICENSE.txt
+- js/vendor/qr.js
 
-점수 제출은 CORS 사전 요청을 피하는 단순 POST(text/plain JSON)로 구현했습니다. Apps Script 배포 환경에 따라 리다이렉트/CORS 문제가 발생할 수 있으므로 현장 전에 실제 두 기기 테스트가 필요합니다. 서버가 기록을 확인하기 전에는 성공이라고 표시하지 않으며, 실패한 기록은 브라우저에 보관해 다시 시도합니다. 브라우저 저장이 차단되거나 데이터를 지우면 보관 기록은 손실될 수 있습니다. Google 서비스 무료 한도 내 사용을 목표로 하며 서비스 제한/조직 정책에 영향을 받습니다.
+이외의 모든 v2.3 파일도 함께 포함했습니다. 189개 개인 문제, 별도 단체 퀴즈 40개, 6개 단체 오라, 기존 마을과 투표 기능을 보존합니다. 이전 캐릭터와 포인트는 같은 기존 Firebase 프로젝트 및 마을 코드/브라우저 계정으로 들어오면 그대로 유지됩니다.
 
-## 3. 새 게임 추가 (매번)
-`GAME_PROMPT.md`를 복사해서 AI에게 학생들과 정한 게임 아이디어를 함께 전달합니다. 결과 HTML 파일 하나를 `games/`에 업로드합니다. 파일 이름은 영문 소문자와 하이픈을 권장합니다. 파일 안의 `game-id`는 기존 게임과 달라야 하고, 기존 게임을 수정한다면 같은 ID를 유지합니다. 게임 규칙이 크게 달라져 점수 비교가 불가능하면 ID를 새로 지정하세요.
-
-게임이 끝나는 시점에 `PlayRoom.gameOver(score)`를 한 번 호출하면 됩니다. 게임 자체의 타이머/애니메이션을 먼저 종료하세요. SDK가 자동으로 점수를 저장하고 공통 결과 창을 띄웁니다. 별도의 랭킹 코드나 메인페이지 수정은 필요하지 않습니다. 게임이 오픈된 페이지에서 이미 실행 중이라면 새로고침 후 다시 시작하세요.
-
-## 4. 로컬 실행
-Python 3이 설치된 환경에서 저장소 루트로 이동 후:
-
-```sh
-python3 tools/build.py
-python3 -m http.server 8000
-```
-
-Windows에서는 `python` 또는 `py`로 대체할 수 있습니다. `http://localhost:8000` 접속. 파일을 직접 더블클릭하면 `fetch`가 차단될 수 있습니다. 게임 추가 후 로컬에서는 build 명령을 다시 실행합니다. GitHub Actions에서는 자동 실행됩니다.
-
-## 5. 기록과 개인정보
-- 게임별로 (수업 ID, 게임 ID, 무작위 사용자 ID) 조합당 최고 점수 하나를 저장합니다. 동점은 공동 순위입니다. v2에서는 게임별 전체 순위를 페이지 단위로 조회해 한 표로 표시합니다. 기존 v1 Apps Script를 그대로 사용하면 상위 20명까지만 표시됩니다.
-- 닉네임은 실명·전화번호 등 개인 정보가 아닌 별명만 사용하도록 안내하세요. 변경된 닉네임은 해당 게임 점수 재전송 시 서버에 반영됩니다. 다른 기기/브라우저로 접속하면 별도 사용자로 처리됩니다.
-- 사용자 ID는 인증 수단이 아닙니다. 공개 API와 클라이언트 점수는 조작 가능하므로 공식 평가·상품 지급에 사용하지 마세요. 비공개 수업방이나 인증 기능은 포함하지 않았습니다. 배포 주소를 학생에게만 공유하더라도 접근 제어는 아닙니다. 수업 종료 후 웹 앱 배포를 중지하고 필요 없는 시트 기록을 삭제하세요.
-- 게임별 기록은 10억 이하 정수만 허용합니다. Google Sheet는 관리자만 접근하도록 유지하세요. API에 비밀 키나 시트 ID를 프런트엔드로 넣지 않습니다.
-- 초상권·저작권 및 개인정보 보호를 위해 게임에 학생 실명/사진/타인 저작물은 넣지 않는 것을 권합니다.
-
-## 구성
-- `index.html`: 메인 화면과 별명/랭킹 UI
-- `core/`: 공통 디자인, 사용자 기록, 통신, 게임오버 SDK
-- `games/`: 독립 HTML 게임 3종 (풍선 팡팡 : 러시, 우주 방어전 : 네뷸라, 검은 닭발)
-- `tools/build.py`: HTML meta 정보를 읽어 게임 목록 생성
-- `.github/workflows/deploy.yml`: 목록 생성 및 Pages 자동 배포
-- `backend/Code.gs`: Apps Script 점수 저장 및 랭킹 API
-- `GAME_PROMPT.md`: 새로운 게임 생성용 표준 프롬프트
+## 검증
+로컬 소스의 모든 상대 모듈 참조 경로가 실제 파일로 존재하는지 확인하고 45개 기존 자동 테스트 및 모듈 경로 회귀 테스트를 실행했습니다. GitHub Pages에 직접 배포하거나 실제 Firebase 인증 및 규칙을 실서버에서 확인하지는 않았습니다.

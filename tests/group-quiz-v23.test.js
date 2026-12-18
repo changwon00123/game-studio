@@ -3,7 +3,7 @@ import {GROUP_QUESTIONS,GROUP_EFFECTS,GROUP_REWARD} from '../data/group-quiz.js'
 import {CARD_POOLS,ROUND_QUESTIONS} from '../data/gameplay.js';
 import {initialWallet,initialRoom,purchase} from '../js/core/model.js';
 import {createGroupQuiz,groupRemaining,groupCounts,groupEligible,requireGroupVote,decideGroupQuiz,rewardGroup} from '../js/core/group-quiz.js';
-import {itemIsActive,setItemActive} from '../js/core/gameplay.js?v=2.3';
+import {itemIsActive,setItemActive} from '../js/core/gameplay.js?v=2.3.1';
 const store=()=>{const m=new Map;return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 const profile=(shared,identity)=>({getItem:k=>k==='malang-v1-demo'?shared.getItem(k):identity.getItem(k),setItem:(k,v)=>k==='malang-v1-demo'?shared.setItem(k,v):identity.setItem(k,v)});
 const withProfile=(backend,storage)=>new Proxy(backend,{get(target,key){return (...args)=>{globalThis.localStorage=storage;return target[key].apply(target,args)}}});

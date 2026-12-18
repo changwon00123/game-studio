@@ -1,6 +1,6 @@
-import {BY_ID,FREE,STARTER,isFurniture,DIFFICULTIES} from '../../data/items.js?v=2.3';
-import {QUESTIONS} from '../../data/questions.js';
-import {START_COINS} from '../config.js';
+import {BY_ID,FREE,STARTER,isFurniture,DIFFICULTIES} from '../../data/items.js?v=2.3.1';
+import {QUESTIONS} from '../../data/questions.js?v=2.3.1';
+import {START_COINS} from '../config.js?v=2.3.1';
 export const PHASES={play:'꾸미기',exhibit:'작품 출품',vote:'익명 투표',closed:'투표 마감',results:'시상식'};
 export const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(7)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
 export const cleanCode=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);

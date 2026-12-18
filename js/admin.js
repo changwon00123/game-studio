@@ -1,6 +1,6 @@
-import {makeGroupQuizUI} from './ui/group-quiz.js?v=2.3';
-import {voteRemaining,VOTE_DURATION,rankedResults,rankLabel} from './core/voting.js?v=2.3';
-import {backend,IS_DEMO} from './core/backend.js?role=teacher&v=2.3';import {PHASES,cleanCode} from './core/model.js?v=2.3';import {layout,drawVillage} from './render/village.js';import {runRoom,thumbnail} from './render/room.js?v=2.3';import {drawQR} from './vendor/qr.js';import {$,el,button,toast,error,busy,escape,confetti,formatTime} from './ui/common.js?v=2.3';
+import {makeGroupQuizUI} from './ui/group-quiz.js?v=2.3.1';
+import {voteRemaining,VOTE_DURATION,rankedResults,rankLabel} from './core/voting.js?v=2.3.1';
+import {backend,IS_DEMO} from './core/backend.js?role=teacher&v=2.3.1';import {PHASES,cleanCode} from './core/model.js?v=2.3.1';import {layout,drawVillage} from './render/village.js?v=2.3.1';import {runRoom,thumbnail} from './render/room.js?v=2.3.1';import {drawQR} from './vendor/qr.js?v=2.3.1';import {$,el,button,toast,error,busy,escape,confetti,formatTime} from './ui/common.js?v=2.3.1';
 const app=$('#app');let code='',meta=null,rooms=[],gallery=[],selected='',unsubs=[],stop=()=>{},raf=0,prevPhase='',projector=false,teacherUid='',closingVote=false,nextCloseAttempt=0,resultFocus=null;
 const groupUI=makeGroupQuizUI({teacher:true,backend,getCode:()=>code,getMeta:()=>meta});
 setInterval(()=>groupUI.sync(),250);

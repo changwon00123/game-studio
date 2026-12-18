@@ -1,9 +1,9 @@
-import {CARD_TYPES,CARD_TIERS} from '../../data/gameplay.js?v=2.3';
-import {BY_ID,isFurniture} from '../../data/items.js?v=2.3';
-import {availableCards,freeSpot} from '../core/gameplay.js?v=2.3';
-import {el,button,itemPreview,error} from './common.js?v=2.3';
-import {animateCatalog} from './catalog.js?v=2.3';
-import {openCardReveal} from './card-reveal.js?v=2.3';
+import {CARD_TYPES,CARD_TIERS} from '../../data/gameplay.js?v=2.3.1';
+import {BY_ID,isFurniture} from '../../data/items.js?v=2.3.1';
+import {availableCards,freeSpot} from '../core/gameplay.js?v=2.3.1';
+import {el,button,itemPreview,error} from './common.js?v=2.3.1';
+import {animateCatalog} from './catalog.js?v=2.3.1';
+import {openCardReveal} from './card-reveal.js?v=2.3.1';
 const preview=id=>{let item=BY_ID[id],c=itemPreview(item);c.dataset.art=id;c._item=item;return c};
 export function makeCards({getWallet,getRoom,draw,onRoom,onChange}){
  let type=null,result=null,busy=false,active=true,cancelReveal=()=>{},resultTier=null;
