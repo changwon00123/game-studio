@@ -1,0 +1,72 @@
+/* v1.5: viewport-fitted teacher gallery, photo ballots, teacher-only clock. */
+body.voting-wall{overflow:hidden;height:100dvh}
+.voting-wall .admin{max-width:none;padding:0}
+.voting-wall .admin>.top,.voting-wall .admin-side,.voting-wall #announce{display:none}
+.voting-wall .admin-grid{display:block}
+.voting-wall #mainPanel{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:clamp(5px,1vh,12px);height:100dvh;max-height:100dvh;padding:clamp(8px,1.4vmin,20px);margin:0;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0,#345b59,#172e35 75%);overflow:hidden}
+.vote-wall-head{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;gap:12px}
+.wall-heading{min-width:0}.vote-wall-head h2{font-size:clamp(19px,2.6vw,40px);margin:1px 0;color:#ffe2a0;line-height:1.13}.wall-caption{font-size:clamp(11px,1.15vw,20px);color:#c3d9cb;margin-top:3px}
+.vote-clock{font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(40px,8vmin,100px);line-height:1;color:#ffe4a6;padding:5px clamp(12px,2vw,32px);border:2px solid #ad9360;border-radius:12px;background:#152f35;white-space:nowrap;text-align:center;min-width:3.6em;letter-spacing:.025em}
+.vote-clock.urgent{color:#ffd0c9;border-color:#f2978a;background:#593e42}
+.vote-track{flex:0 0 7px;height:7px;border-radius:9px;overflow:hidden;background:#10262c;margin:0}.vote-track i{height:100%;display:block;width:100%;background:#f4ce7d;transition:width .25s linear;border-radius:9px}
+.vote-wall-grid{flex:1 1 0;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(var(--wall-cols,5),minmax(0,1fr));grid-template-rows:repeat(var(--wall-rows,2),minmax(0,1fr));gap:clamp(5px,1vmin,12px)}
+.vote-wall-card{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:#142c33;border:2px solid #70998b;padding:4px;border-radius:9px;overflow:hidden}
+.wall-number{flex:none;display:block;width:100%;text-align:center;background:#385c55;color:#fff0c4;border-radius:5px;font-weight:900;font-size:clamp(15px,3.15vmin,38px);line-height:1.15;padding:3px 0;font-variant-numeric:tabular-nums}
+.vote-wall-card .thumb{flex:1 1 0;display:block;width:100%;height:0;min-height:0;object-fit:contain;image-rendering:pixelated;border-radius:3px}
+.ballot-overlay{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:#0c2029f5;padding:clamp(6px,2vw,14px);overflow:hidden;overscroll-behavior:contain}
+.ballot-box{width:min(100%,540px);max-height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:clamp(9px,3vw,15px);background:linear-gradient(155deg,#385e5a,#233e43);border:2px solid #90b2a0;box-shadow:0 8px 0 #0b2229,0 20px 70px #0006;border-radius:16px;animation:ballot-in .3s ease-out}
+.ballot-head{text-align:center;flex:none;display:grid;justify-items:center;gap:3px}.ballot-head h2{font-size:clamp(19px,5.6vw,25px);color:#ffe6ad}.ballot-note{text-align:center;font-weight:700;margin:0;line-height:1.35;font-size:13px;color:#dbe9dd}
+.ballot-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 2px 5px;scrollbar-width:thin}
+.ballot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vote-number{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:#1e393f;border:2px solid #73998a;border-radius:8px;padding:3px;box-shadow:none;color:#f8edcf;overflow:hidden}
+.ballot-number{width:100%;text-align:center;background:#385c55;color:#fff0c4;border-radius:4px;font-size:clamp(14px,4.5vw,21px);font-weight:900;line-height:1.15;padding:2px 0}
+.vote-number .thumb{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:contain;border-radius:3px;image-rendering:pixelated}
+.ballot-mark{display:none;position:absolute;bottom:5px;left:5px;right:5px;border-radius:4px;background:#152e35e8;color:#fff0c4;text-align:center;padding:3px 1px;font-size:12px;line-height:1.1;font-weight:900}
+.vote-number.chosen{border-color:#fff0bb;background:#f6d48e;outline:2px solid #f6d48e;outline-offset:0}.vote-number.chosen .ballot-number,.vote-number.chosen .ballot-mark{background:#f6d48e;color:#25423c}.vote-number.chosen .ballot-mark,.own-house .ballot-mark{display:block}.vote-number.own-house{opacity:.68;border-style:dashed}.vote-number.own-house .ballot-mark{background:#152e35ed;color:#fff0c4}
+.ballot-footer{flex:none;padding-bottom:env(safe-area-inset-bottom);display:grid;gap:4px}.ballot-send{width:100%;min-height:47px;font-size:16px}.ballot-foot{text-align:center;margin:0;font-size:11px}.ballot-done{display:grid;justify-items:center;gap:4px}.ballot-done .thumb{max-width:240px}.ballot-success{font-size:52px;line-height:1;text-align:center;color:#a5e5b4}.ballot-success+.tip{text-align:center}.app:has(.ballot-overlay){height:100dvh;overflow:hidden}
+@keyframes ballot-in{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:330px){.ballot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(orientation:portrait){.vote-wall-grid[data-count='10'],.vote-wall-grid[data-count='9']{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}.vote-wall-head h2{font-size:clamp(16px,3vw,26px)}.vote-clock{font-size:clamp(30px,7vmin,65px);min-width:0}}
+@media(prefers-reduced-motion:reduce){.ballot-box{animation:none}.vote-track i{transition:none}}
+
+/* v2.2 — three-choice anonymous ballot, ranked awards and room inspection */
+.ballot-meter{display:flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:32px;color:#ffe6ad;font-size:14px}
+.vote-slot{display:grid;place-items:center;width:28px;height:28px;background:#213a40;border:2px solid #70998b;border-radius:8px;color:#b0c8bc;font-size:18px;font-weight:900;line-height:1}
+.vote-slot.filled{background:#f6d48e;border-color:#fff0bb;color:#28443c}
+.ballot-meter strong{margin-left:4px;font-variant-numeric:tabular-nums}
+.vote-number:disabled:not(.own-house):not(.chosen){opacity:.63}
+.ballot-done-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%}
+.ballot-done-card{display:grid;gap:3px;justify-items:center;min-width:0;background:#1c343a;border:1px solid #96b5a5;padding:5px;border-radius:8px;color:#ffe6ad}
+.ballot-done-card .thumb{width:100%;max-width:none}
+body:has(.ballot-overlay) #toast{z-index:1200;bottom:15px}
+.ranking-grid{overflow:auto}
+.ranking-grid .rank-card{font:inherit;min-height:0;min-width:0;width:100%;box-shadow:none;padding:clamp(4px,.7vmin,9px);gap:4px;justify-content:stretch;border-color:#719a90;background:#203b40;transition:border-color .15s,background .15s}
+.ranking-grid .rank-card:hover:not(:disabled),.ranking-grid .rank-card:focus-visible{border-color:#fff1bb;background:#38544e;outline:2px solid #f6dea1;outline-offset:-2px}
+.rank-card-head{width:100%;flex:none;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:clamp(12px,2.05vmin,25px);line-height:1.1}
+.rank-place{color:#e2ebdf;white-space:nowrap}
+.rank-votes{color:#f8edce;background:#355557;border-radius:6px;padding:3px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ranking-grid .rank-card.rank-1{border-color:#efc971;background:#554d34}
+.rank-1 .rank-place{color:#ffe3a0}.rank-1 .rank-votes{background:#f0ca77;color:#3a3529}
+.ranking-grid .rank-card.rank-2{border-color:#bdcfdb}.rank-2 .rank-place{color:#dce6f3}
+.ranking-grid .rank-card.rank-3{border-color:#d7a77b}.rank-3 .rank-place{color:#f2c69e}
+.rank-card-name{display:flex;flex:none;width:100%;align-items:baseline;justify-content:space-between;gap:4px;line-height:1.2;min-width:0}
+.rank-card-name strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;font-size:clamp(12px,2.1vmin,23px)}
+.rank-card-name small{white-space:nowrap;flex:none;color:#c3d6cd;font-size:clamp(10px,1.45vmin,16px)}
+.rank-wait{flex:1;display:grid;place-items:center;font-size:12px}
+.ranking-room{min-height:0;min-width:0;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ranking-room canvas{display:block;width:100%;height:100%;max-width:1440px;object-fit:contain;image-rendering:pixelated;border-radius:6px}
+.ranking-zoom-nav{flex:none;display:flex;justify-content:center;align-items:center;gap:clamp(7px,2vw,30px);font-size:clamp(14px,2vw,23px)}
+.ranking-zoom-nav button{font-size:clamp(13px,1.5vw,20px)}
+.ranking-zoom-head button{white-space:nowrap}
+body.voting-wall .confetti{z-index:35}
+.student-ranking{display:grid;gap:6px;margin:12px 0}
+.student-rank{display:grid;grid-template-columns:48px 66px minmax(0,1fr) 42px;align-items:center;gap:8px;background:#203c40;border:1px solid #63897e;padding:6px;border-radius:9px;color:#f8edce}
+.student-rank .thumb{width:66px;height:auto;aspect-ratio:4/3}
+.student-rank-place{font-size:12px;text-align:center;line-height:1.2}
+.student-rank-info{min-width:0;display:grid;gap:3px}.student-rank-info strong{overflow-wrap:anywhere}.student-rank-info small{font-size:11px;color:#c3d6cd}
+.student-rank-count{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.student-rank.top-rank{border-color:#e5c175;background:#524b35}
+.student-rank.my-rank{outline:2px solid #9fdfad;outline-offset:-2px}
+@media(orientation:portrait){.ranking-grid .rank-card-name{flex-direction:column;align-items:start;gap:0}.ranking-grid .rank-card-name strong{max-width:100%}.ranking-zoom-head h2{overflow-wrap:anywhere}.ranking-zoom-head button{white-space:normal;max-width:120px}}
+/* Larger classes remain legible rather than compressing every room beyond recognition. */
+.ranking-grid:not([data-count='1']):not([data-count='2']):not([data-count='3']):not([data-count='4']):not([data-count='5']):not([data-count='6']):not([data-count='7']):not([data-count='8']):not([data-count='9']):not([data-count='10']){grid-template-rows:none;grid-auto-rows:minmax(180px,1fr)}

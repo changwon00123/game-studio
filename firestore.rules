@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed(){return request.auth != null;}
+  function mine(id){return signed() && request.auth.uid == id;}
+  function village(c){return get(/databases/$(database)/documents/villages/$(c)).data;}
+  function owner(c){return signed() && village(c).owner == request.auth.uid;}
+  function resident(c){return signed() && exists(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid));}
+  function validVoteTime(c){return 'voteStartedAt' in village(c) && village(c).voteStartedAt is timestamp && request.time < village(c).voteStartedAt + duration.value(60, 's');}
+  function joining(c){return signed() && existsAfter(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid));}
+  function validRoom(){let d=request.resource.data;return d.keys().hasOnly(['uid','name','number','theme','skin','hat','wear','effect','furniture','title','intro','submitted','updatedAt']) && d.uid is string && d.name is string && d.name.size()>=1 && d.name.size()<=16 && d.number is int && d.number>=1 && d.number<=100 && d.theme is string && d.skin is string && d.hat is string && d.wear is string && d.effect is string && d.furniture is list && d.furniture.size()<=32 && d.title is string && d.title.size()<=30 && d.intro is string && d.intro.size()<=100 && d.submitted is bool && d.updatedAt is int;}
+  function validWallet(){let d=request.resource.data;return d.keys().hasOnly(['coins','owned','solved','attempts','updatedAt']) && d.coins is int && d.coins>=0 && d.coins<=1000000 && d.owned is list && d.owned.size()<=500 && d.solved is list && d.solved.size()<=200 && d.attempts is int && d.attempts>=0 && d.updatedAt is int;}
+  match /villages/{c} {
+   allow get: if signed();
+   allow list: if false;
+   allow create: if signed() && request.auth.token.firebase.sign_in_provider == 'password' && request.resource.data.owner==request.auth.uid && request.resource.data.code==c && request.resource.data.phase=='play' && request.resource.data.nextNumber==1;
+   allow update: if owner(c) && request.resource.data.owner==resource.data.owner && request.resource.data.code==c
+     && (request.resource.data.phase != 'vote' || (resource.data.phase in ['play','exhibit'] && request.resource.data.voteStartedAt == request.time) || (resource.data.phase == 'vote' && request.resource.data.voteStartedAt == resource.data.voteStartedAt))
+     && (resource.data.phase != 'vote' || request.resource.data.phase == 'vote' || (request.resource.data.phase == 'closed' && !validVoteTime(c)))
+     || (signed() && resource.data.phase=='play' && !resident(c) && joining(c) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nextNumber']) && request.resource.data.nextNumber==resource.data.nextNumber+1 && getAfter(/databases/$(database)/documents/villages/$(c)/rooms/$(request.auth.uid)).data.number==resource.data.nextNumber);
+   allow delete: if false;
+   match /rooms/{id} {
+    allow get: if mine(id) || owner(c);
+    allow list: if owner(c);
+    allow create: if mine(id) && village(c).phase=='play' && validRoom() && request.resource.data.uid==id && request.resource.data.number==village(c).nextNumber && !request.resource.data.submitted && getAfter(/databases/$(database)/documents/villages/$(c)).data.nextNumber==village(c).nextNumber+1;
+    allow update: if mine(id) && validRoom() && !resource.data.submitted && request.resource.data.uid==id && request.resource.data.name==resource.data.name && request.resource.data.number==resource.data.number && ((village(c).phase=='play' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','skin','hat','wear','effect','furniture','updatedAt'])) || (village(c).phase=='exhibit' && request.resource.data.submitted && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','intro','submitted','updatedAt'])));
+    allow delete: if false;
+   }
+   match /wallets/{id} {
+    allow get: if mine(id) || owner(c);
+    allow list: if owner(c);
+    allow create: if mine(id) && joining(c) && village(c).phase=='play' && validWallet() && request.resource.data.coins==350 && request.resource.data.solved.size()==0 && request.resource.data.attempts==0;
+    // Classroom prototype: ownership and bounds are enforced, but quiz/shop arithmetic is client-side.
+    allow update: if validWallet() && ((mine(id) && resident(c) && village(c).phase=='play') || (owner(c) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins','updatedAt'])));
+    allow delete: if false;
+   }
+   match /gallery/{id} {
+    allow read: if owner(c) || (resident(c) && village(c).phase in ['vote','closed','results']);
+    allow create: if owner(c) && village(c).phase in ['play','exhibit'] && getAfter(/databases/$(database)/documents/villages/$(c)).data.phase=='vote' && request.resource.data.keys().hasOnly(['number','theme','skin','hat','wear','effect','furniture','title','intro']);
+    allow update,delete: if false;
+   }
+   match /votes/{id} {
+    allow get: if mine(id) || (owner(c) && village(c).phase in ['closed','results']);
+    allow list: if owner(c) && village(c).phase in ['closed','results'];
+    function validTarget(n,own){return n is int && n != own && n >= 1 && n <= 100 && exists(/databases/$(database)/documents/villages/$(c)/gallery/$(string(n)));}
+    function validTargets(ts,own){return ts is list && ts.size()>=1 && ts.size()<=3
+      && validTarget(ts[0],own)
+      && (ts.size()<2 || (ts[1]!=ts[0] && validTarget(ts[1],own)))
+      && (ts.size()<3 || (ts[2]!=ts[0] && ts[2]!=ts[1] && validTarget(ts[2],own)));}
+    function validBallot(){let d=request.resource.data;let own=get(/databases/$(database)/documents/villages/$(c)/rooms/$(id)).data.number;
+      return (d.keys().hasOnly(['targets']) && 'targets' in d && validTargets(d.targets,own))
+        || (d.keys().hasOnly(['target']) && 'target' in d && validTarget(d.target,own));}
+    allow create: if mine(id) && resident(c) && village(c).phase=='vote' && validVoteTime(c) && validBallot();
+    allow update,delete: if false;
+   }
+  }
+ }
+}

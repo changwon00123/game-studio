@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {initialRoom,initialWallet} from '../js/core/model.js';
-import {setItemActive,itemIsActive,selectRound,finishRound} from '../js/core/gameplay.js?v=1.9';
-import {ROUND_QUESTIONS,ROUND_LEVELS} from '../data/gameplay.js?v=1.9';
+import {setItemActive,itemIsActive,selectRound,finishRound} from '../js/core/gameplay.js?v=2.2';
+import {ROUND_QUESTIONS,ROUND_LEVELS} from '../data/gameplay.js?v=2.2';
 import {BY_ID} from '../data/items.js';
 test('inventory check and uncheck furniture and pet without losing ownership or spending points',()=>{
  const wallet=initialWallet();wallet.owned.push('pet_0');const snapshot=JSON.stringify(wallet);let r=initialRoom('u','u',1);
@@ -19,9 +19,9 @@ test('cosmetic unequip resets to empty accessory or default body/theme; other co
  for(const id of ['skin_1','theme_1','wear_0','effect_0','hat_0']){r=setItemActive(r,w,id,false,'x');assert.ok(!itemIsActive(r,id))}
  assert.equal(r.skin,'skin_0');assert.equal(r.theme,'theme_0');assert.equal(r.hat,'');assert.equal(r.wear,'');assert.equal(r.effect,'');assert.equal(setItemActive(r,w,'skin_0',false,'x'),r);
 });
-test('162 active questions, 54 per level, distinct prompts and answer choices, valid complete rounds',()=>{
- assert.equal(ROUND_QUESTIONS.length,162);assert.equal(new Set(ROUND_QUESTIONS.map(q=>q.id)).size,162);assert.equal(new Set(ROUND_QUESTIONS.map(q=>q.text)).size,162);
- for(const l of ROUND_LEVELS){let w=initialWallet();const qs=ROUND_QUESTIONS.filter(q=>q.level===l.id);assert.equal(qs.length,54);for(const q of qs){assert.ok(q.explanation&&q.topic&&q.text);assert.ok(q.answer>=0&&q.answer<q.choices.length);assert.equal(new Set(q.choices).size,q.choices.length);if(l.id==='hard'){assert.equal(q.choices.length,4);assert.ok(q.text.length<=100)}}for(let i=0;i<18;i++){let r=selectRound(w,l.id,()=>.5);assert.equal(r.length,3);let result=finishRound(w,l.id,r.map(q=>({id:q.id,choice:q.answer})));assert.equal(result.reward,l.reward);w=result.wallet}assert.equal(w.solved.length,54);assert.deepEqual(selectRound(w,l.id),[])}
+test('189 active questions: distinct prompts and choices, twenty-one complete rounds per level',()=>{
+ assert.equal(ROUND_QUESTIONS.length,189);assert.equal(new Set(ROUND_QUESTIONS.map(q=>q.id)).size,189);assert.equal(new Set(ROUND_QUESTIONS.map(q=>q.text)).size,189);
+ for(const l of ROUND_LEVELS){let w=initialWallet();const qs=ROUND_QUESTIONS.filter(q=>q.level===l.id);assert.equal(qs.length,63);for(const q of qs){assert.ok(q.explanation&&q.topic&&q.text);assert.ok(q.answer>=0&&q.answer<q.choices.length);assert.equal(new Set(q.choices).size,q.choices.length);assert.equal(q.choices.length,q.type==='ox'?2:4);if(l.id==='hard')assert.ok(q.text.length<=130)}for(let i=0;i<21;i++){let r=selectRound(w,l.id,()=>.5);assert.equal(r.length,3);assert.deepEqual(r.map(q=>q.type),['ox','choice','choice']);let result=finishRound(w,l.id,r.map(q=>({id:q.id,choice:q.answer})));assert.equal(result.reward,l.reward);w=result.wallet}assert.equal(w.solved.length,63);assert.deepEqual(selectRound(w,l.id),[])}
 });
 test('demo backend inventory updates teacher listener and leaves wallet unchanged',async()=>{
  let m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};globalThis.sessionStorage=globalThis.localStorage;globalThis.window={addEventListener(){}};

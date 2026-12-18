@@ -1,4 +1,4 @@
-import {createTouchEffects} from './card-touch.js?v=1.9';
+import {createTouchEffects} from './card-touch.js?v=2.2';
 import {el,itemPreview} from './common.js';
 import {animateCatalog} from './catalog.js';
 

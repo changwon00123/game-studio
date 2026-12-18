@@ -1,5 +1,5 @@
-import {galleryRoom,festivalTally,requireVoting,voteRemaining} from './voting.js';
-import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=1.9';
+import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets} from './voting.js?v=2.2';
+import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.2';
 // Demonstration only. Same browser / same origin; student identity persists across tabs.
 import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js';
 const key='malang-v1-demo';let listeners=new Set();
@@ -32,9 +32,9 @@ export const backend={
  async buy(code,id){return update(code,c=>{playing(c);c.wallets[uid]=purchase(c.wallets[uid],id)})},
  async answer(code,id,choice){return update(code,c=>{playing(c);let r=answer(c.wallets[uid],id,choice,c.meta.bonusUntil>Date.now());c.wallets[uid]=r.wallet;return r})},
  async submit(code,title,intro){return update(code,c=>{assert(c.meta.phase==='exhibit','출품 시간이 아니에요.');Object.assign(room(c),{submitted:true,title,intro,updatedAt:Date.now()})})},
- async vote(code,target){return update(code,c=>{requireVoting(c.meta);assert(!c.votes[uid],'이미 투표했어요.');assert(room(c).number!==target&&c.gallery[target],'투표할 수 없는 작품이에요.');c.votes[uid]={target}})},
+ async vote(code,input){return update(code,c=>{requireVoting(c.meta);assert(!c.votes[uid],'이미 투표했어요.');const targets=validateTargets(input,room(c).number,Object.values(c.gallery));c.votes[uid]={targets}})},
  async patchClass(code,patch){return update(code,c=>Object.assign(c.meta,patch))},
- async startVote(code){return update(code,c=>{assert(['play','exhibit'].includes(c.meta.phase),'이미 투표가 시작됐어요.');const rooms=Object.values(c.rooms);assert(rooms.length>=2,'두 명 이상 입장해야 투표할 수 있어요.');c.gallery=Object.fromEntries(rooms.map(r=>[r.number,galleryRoom(r)]));Object.assign(c.meta,{phase:'vote',voteStartedAt:Date.now(),deadline:0,bonusUntil:0,message:'최고의 집에 투표해 주세요!',messageId:Date.now()})})},
+ async startVote(code){return update(code,c=>{assert(['play','exhibit'].includes(c.meta.phase),'이미 투표가 시작됐어요.');const rooms=Object.values(c.rooms);assert(rooms.length>=2,'두 명 이상 입장해야 투표할 수 있어요.');c.gallery=Object.fromEntries(rooms.map(r=>[r.number,galleryRoom(r)]));Object.assign(c.meta,{phase:'vote',voteStartedAt:Date.now(),deadline:0,bonusUntil:0,message:'마음에 드는 집 최대 3곳에 투표해 주세요!',messageId:Date.now()})})},
  async closeVote(code){return update(code,c=>{if(c.meta.phase!=='vote')return;assert(voteRemaining(c.meta)===0,'아직 투표 시간이 남았어요.');Object.assign(c.meta,{phase:'closed',deadline:0})})},
  async publish(code){return update(code,c=>{assert(c.meta.phase==='closed','투표를 마감하세요.');c.meta.results=festivalTally(Object.values(c.rooms),Object.values(c.gallery),Object.values(c.votes));c.meta.phase='results'})},
  async grant(code,u,amount){return update(code,c=>{const w=c.wallets[u];assert(w,'주민이 없어요.');w.coins+=amount;w.updatedAt=Date.now()})}

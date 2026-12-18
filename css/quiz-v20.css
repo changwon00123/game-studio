@@ -1,0 +1,16 @@
+/* Friendly large targets for classroom smartphones. */
+.coin-panel .news-quiz-label{background:#4d4534;border:1px solid #c6a569;color:#ffdf9f;font-size:13px;font-weight:800;text-align:center;border-radius:8px;padding:8px 10px;margin-top:8px}
+.coin-panel .coin-door .door-news{background:#594932;color:#ffe2a8;border:1px solid #9a7e48;padding:3px 5px;border-radius:6px;white-space:nowrap}
+.coin-panel .question-type{color:var(--mint);font-weight:700;font-size:13px;letter-spacing:.02em}
+.coin-panel .mc-options{display:grid;gap:9px}
+.coin-panel .mc-options .choice{width:100%;overflow-wrap:anywhere}
+.coin-panel .ox-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0}
+.app .coin-panel .question .ox-button{min-height:116px;display:grid;justify-items:center;align-content:center;gap:3px;padding:14px 5px;border-width:2px;border-radius:14px;box-shadow:0 5px 0 #172c31}
+.app .coin-panel .question .ox-o{background:#2b5356;border-color:#93cfc5;color:#c9f0df}
+.app .coin-panel .question .ox-x{background:#57434b;border-color:#d6a1a0;color:#ffd8cd}
+.ox-symbol{font-size:54px;line-height:1;font-weight:900;letter-spacing:-2px}
+.ox-caption{font-size:14px;font-weight:800}
+.app .coin-panel .question .ox-button.active{background:#a6dfbe;color:#254741;border-color:#d4f2d9}
+.app .coin-panel .question .ox-button.incorrect{background:#f4c2bf;color:#703b43;border-color:#e89999}
+.app .coin-panel .question .ox-button:disabled:not(.active):not(.incorrect){opacity:.55}
+@media(max-width:360px){.app .coin-panel .question .ox-button{min-height:96px}.ox-symbol{font-size:46px}}

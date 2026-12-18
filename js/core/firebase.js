@@ -1,5 +1,5 @@
-import {galleryRoom,festivalTally,requireVoting,voteRemaining} from './voting.js';
-import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=1.9';
+import {galleryRoom,festivalTally,requireVoting,voteRemaining,validateTargets,MAX_VOTES} from './voting.js?v=2.2';
+import {drawCard,finishRound,applyItem,setItemActive} from './gameplay.js?v=2.2';
 import {firebaseConfig} from '../config.js';
 import {initialClass,initialRoom,initialWallet,makeCode,assert,purchase,answer,editRoom,tally} from './model.js';
 const CDN='https://www.gstatic.com/firebasejs/12.11.0/';
@@ -42,7 +42,8 @@ export const backend={
  async buy(c,id){return tx(async t=>{const [cs,ws]=await Promise.all([t.get(cRef(c)),t.get(wRef(c))]);playing(data(cs));t.set(wRef(c),purchase(data(ws),id))})},
  async answer(c,id,choice){return tx(async t=>{const [cs,ws]=await Promise.all([t.get(cRef(c)),t.get(wRef(c))]);let meta=data(cs);playing(meta);const result=answer(data(ws),id,choice,meta.bonusUntil>Date.now());t.set(wRef(c),result.wallet);return result})},
  async submit(c,title,intro){return tx(async t=>{const [cs,rs]=await Promise.all([t.get(cRef(c)),t.get(rRef(c))]);assert(data(cs)?.phase==='exhibit','출품 시간이 아니에요.');assert(!data(rs)?.submitted,'이미 출품했어요.');t.update(rRef(c),{title,intro,submitted:true,updatedAt:Date.now()})})},
- async vote(c,target){return tx(async t=>{const [cs,rs,vs,gs]=await Promise.all([t.get(cRef(c)),t.get(rRef(c)),t.get(vRef(c)),t.get(gRef(c,target))]);requireVoting(data(cs));assert(!vs.exists(),'이미 투표했어요.');assert(gs.exists()&&data(rs)?.number!==target,'투표할 수 없는 작품이에요.');t.set(vRef(c),{target})})},
+ async vote(c,input){const requested=Array.isArray(input)?input.slice():[input];assert(requested.length>=1&&requested.length<=MAX_VOTES&&requested.every(Number.isInteger)&&new Set(requested).size===requested.length,'집을 서로 다르게 1~3개 선택해 주세요.');
+  return tx(async t=>{const [cs,rs,vs,...gs]=await Promise.all([t.get(cRef(c)),t.get(rRef(c)),t.get(vRef(c)),...requested.map(n=>t.get(gRef(c,n)))]);requireVoting(data(cs));assert(!vs.exists(),'이미 투표했어요.');const targets=validateTargets(requested,data(rs)?.number,gs.filter(g=>g.exists()).map(data));t.set(vRef(c),{targets})})},
  async patchClass(c,patch){await f.updateDoc(cRef(c),patch)},
  async startVote(c){
   // Read every room in the transaction. Concurrent edits or joins force a retry, so all entries are frozen together.
@@ -55,7 +56,7 @@ export const backend={
     const rooms=await Promise.all(refs.map(async ref=>data(await t.get(ref))));
     assert(rooms.every(Boolean),'VOTE_JOIN_RACE');
     for(const r of rooms)t.set(gRef(c,r.number),galleryRoom(r));
-    t.update(cRef(c),{phase:'vote',voteStartedAt:f.serverTimestamp(),deadline:0,bonusUntil:0,message:'최고의 집에 투표해 주세요!',messageId:Date.now()});
+    t.update(cRef(c),{phase:'vote',voteStartedAt:f.serverTimestamp(),deadline:0,bonusUntil:0,message:'마음에 드는 집 최대 3곳에 투표해 주세요!',messageId:Date.now()});
    })}catch(e){if(e.message!=='VOTE_JOIN_RACE')throw e}
   }throw new Error('주민 입장 중이에요. 잠시 후 다시 시작해 주세요.');
  },

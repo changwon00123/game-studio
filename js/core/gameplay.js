@@ -1,4 +1,4 @@
-import {CARD_TIERS,CARD_POOLS,ROUND_LEVELS,ROUND_QUESTIONS} from '../../data/gameplay.js?v=1.9';
+import {CARD_TIERS,CARD_POOLS,ROUND_LEVELS,ROUND_QUESTIONS,NEWS_ORDER} from '../../data/gameplay.js?v=2.2';
 import {BY_ID,isFurniture} from '../../data/items.js';
 import {assert,editRoom} from './model.js';
 export const availableCards=(wallet,type,tier)=>(CARD_POOLS[type]?.[tier]||[]).filter(i=>!wallet.owned.includes(i.id));
@@ -17,5 +17,37 @@ export function setItemActive(room,wallet,id,active,key){
 }
 export function drawCard(room,wallet,type,tier,random,key){const grade=CARD_TIERS.find(t=>t.id===tier);assert(grade,'없는 상품 등급이에요.');const pool=availableCards(wallet,type,tier);assert(pool.length,'이 등급의 아이템을 모두 모았어요.');assert(wallet.coins>=grade.price,'코인이 부족해요.');assert(Number.isFinite(random)&&random>=0&&random<1,'잘못된 추첨 값이에요.');const item=pool[Math.floor(random*pool.length)];const nextWallet={...wallet,coins:wallet.coins-grade.price,owned:[...wallet.owned,item.id],updatedAt:Date.now()};const nextRoom=applyItem(room,nextWallet,item.id,key);return {item,room:nextRoom,wallet:nextWallet,price:grade.price}}
 export const remainingQuestions=(wallet,level)=>ROUND_QUESTIONS.filter(q=>q.level===level&&!wallet.solved.includes(q.id));
-export function selectRound(wallet,level,random=Math.random){let list=remainingQuestions(wallet,level);if(list.length<3)return [];for(let i=list.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list.slice(0,3)}
-export function finishRound(wallet,level,answers,bonus=false){const tier=ROUND_LEVELS.find(t=>t.id===level);assert(tier,'없는 난이도예요.');assert(Array.isArray(answers)&&answers.length===3&&new Set(answers.map(a=>a.id)).size===3,'세 문제를 모두 풀어 주세요.');const qs=answers.map(a=>ROUND_QUESTIONS.find(q=>q.id===a.id&&q.level===level));assert(qs.every((q,i)=>q&&Number.isInteger(answers[i].choice)&&answers[i].choice>=0&&answers[i].choice<q.choices.length),'잘못된 문제 또는 답이에요.');assert(qs.every(q=>!wallet.solved.includes(q.id)),'이미 보상을 받은 문제예요. 새로운 세 문제에 도전하세요.');const count=qs.filter((q,i)=>q.answer===answers[i].choice).length;const reward=count===3?tier.reward*(bonus?2:1):0;return {count,reward,wallet:{...wallet,coins:wallet.coins+reward,solved:reward?[...wallet.solved,...qs.map(q=>q.id)]:wallet.solved,attempts:wallet.attempts+3,updatedAt:Date.now()}}}
+// News sets are fixed, and precede every regular round for the selected level.
+// Previously rewarded question IDs are never reused; ordinary questions are
+// re-paired from the remaining OX and choice pools (including legacy wallets).
+function availableNews(remaining){
+ return NEWS_ORDER.map(news=>remaining.filter(q=>q.news===news).sort((a,b)=>a.sequence-b.sequence)).filter(set=>set.length===3);
+}
+export function roundStatus(wallet,level){
+ const left=remainingQuestions(wallet,level),news=availableNews(left);
+ const ox=left.filter(q=>!q.news&&q.type==='ox'),mc=left.filter(q=>!q.news&&q.type==='choice');
+ return {rounds:news.length+Math.min(ox.length,Math.floor(mc.length/2)),nextNews:news[0]?.[0]?.news||null,newsLeft:news.length};
+}
+function shuffled(list,random){
+ const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy;
+}
+export function selectRound(wallet,level,random=Math.random){
+ const left=remainingQuestions(wallet,level),nextNews=availableNews(left)[0];
+ if(nextNews)return nextNews;
+ const ox=left.filter(q=>!q.news&&q.type==='ox'),mc=left.filter(q=>!q.news&&q.type==='choice');
+ if(!ox.length||mc.length<2)return [];
+ return [shuffled(ox,random)[0],...shuffled(mc,random).slice(0,2)];
+}
+export function finishRound(wallet,level,answers,bonus=false){
+ const tier=ROUND_LEVELS.find(t=>t.id===level);assert(tier,'없는 난이도예요.');
+ assert(Array.isArray(answers)&&answers.length===3&&new Set(answers.map(a=>a.id)).size===3,'세 문제를 모두 풀어 주세요.');
+ const qs=answers.map(a=>ROUND_QUESTIONS.find(q=>q.id===a.id&&q.level===level));
+ assert(qs.every((q,i)=>q&&Number.isInteger(answers[i].choice)&&answers[i].choice>=0&&answers[i].choice<q.choices.length),'잘못된 문제 또는 답이에요.');
+ assert(qs.every(q=>!wallet.solved.includes(q.id)),'이미 보상을 받은 문제예요. 새로운 세 문제에 도전하세요.');
+ assert(qs[0].type==='ox'&&qs.slice(1).every(q=>q.type==='choice'),'OX 1문제와 4지선다 2문제를 순서대로 풀어 주세요.');
+ const firstNews=availableNews(remainingQuestions(wallet,level))[0];
+ assert(firstNews?firstNews.every((q,i)=>q.id===qs[i].id):qs.every(q=>!q.news),'먼저 뉴스 특별 퀴즈를 풀어 주세요.');
+ const count=qs.filter((q,i)=>q.answer===answers[i].choice).length;
+ const reward=count===3?tier.reward*(bonus?2:1):0;
+ return {count,reward,wallet:{...wallet,coins:wallet.coins+reward,solved:reward?[...wallet.solved,...qs.map(q=>q.id)]:wallet.solved,attempts:wallet.attempts+3,updatedAt:Date.now()}};
+}
